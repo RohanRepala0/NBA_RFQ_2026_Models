@@ -31,3 +31,16 @@ No prediction markets matched search="Oklahoma City Thunder vs Los Angeles Laker
 
 ## 7. ~19:50Z  show_prediction_orderbook {"market_id":"56986","outcome_id":"0","depth":20}
 Served normally (see 20261204T195000Z_show_prediction_orderbook_56986_0_d20.txt), with a Liquid app link.
+
+## 8. ~20:12Z  {"query":"NFL","category":"sports","limit":25}
+Returned 14 groups (13 NFL games + NFL winner 2027). So there is no 10-group cap; the NBA query in call 1 returned 10 because only 10 NBA groups are in the search index.
+volume_24h: 53179 CLE-CIN 1063213; 53189 DEN-MIA 1044777; 53191 NE-BUF 973119; 53181 NYG-SF 891084; 53180 CHI-JAX 834536;
+53194 MIN-CAR 748203; NFL winner 2027 (1488 BUF 0.179895) 746303; 53186 NO-GB 660591; 53184 TB-LAC 590059; 53200 SEA-DAL 489047;
+53183 ATL-DET 402250; 53187 ARI-PHI 328365; 53196 PIT-HOU 214596; 53185 TEN-WAS 198076.
+ends_at again = scheduledStart + 90 days (e.g. 53179 ends_at 2027-03-06T18:00Z, kickoff 2026-12-06T18:00Z).
+
+## 9. ~20:14Z  {"query":"MVP","limit":25}
+No prediction markets matched search="MVP".
+
+## 10. ~20:14Z  {"category":"politics","limit":25}
+No prediction markets matched category="politics".

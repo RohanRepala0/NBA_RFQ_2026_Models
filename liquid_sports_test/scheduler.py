@@ -35,17 +35,18 @@ def log(msg: str):
 class Universe:
     games: list[MarketSide]            # outcome-0 rows, NBA games tipping in window
     champion: list[MarketSide]
-    comparator: list[MarketSide]       # one NFL game (outcome-0 row)
+    comparator: list[MarketSide]       # every NFL game in the window (outcome-0 rows)
     side1: dict = field(default_factory=dict)   # market_id -> outcome-1 MarketSide
 
 
 def build_universe(meta: dict, now: datetime) -> Universe:
     sides = games_in_window(nba_games(meta), now, INVENTORY_WINDOW_H)
     games = [s for s in sides if s.outcome_id == "0"]
-    nfl = [s for s in other_contests(meta, "NFL") if s.outcome_id == "0" and s.tip_utc and s.tip_utc > now]
+    end = now + timedelta(hours=INVENTORY_WINDOW_H)
+    nfl = [s for s in other_contests(meta, "NFL") if s.outcome_id == "0" and s.tip_utc and now < s.tip_utc <= end]
     nfl.sort(key=lambda s: (s.tip_utc, int(s.market_id)))
     return Universe(sorted(games, key=lambda s: (s.tip_utc, int(s.market_id))),
-                    nba_champion(meta), nfl[:1], {s.market_id: s for s in sides if s.outcome_id == "1"})
+                    nba_champion(meta), nfl, {s.market_id: s for s in sides if s.outcome_id == "1"})
 
 
 def plan_events(u: Universe, after: datetime, until: datetime) -> list[tuple[datetime, str, list[str]]]:

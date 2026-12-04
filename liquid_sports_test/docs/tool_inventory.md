@@ -42,7 +42,7 @@ Source: the Co-Invest MCP server (`coinvest.liquid.trade/mcp`) as connected in t
 
 1. **IDs and sides confirmed.** Market IDs are numeric strings with no `hip4:` prefix. In a two-team game, outcome 0 is `participantA` (the first team in the title), outcome 1 the second.
 2. **`ends_at` is not tip time.** It equals the market's `resolutionDeadline`, which is tip + 90 days. For example, ATL vs PHI shows `ends_at` 2027-03-05T00:00Z, while `scheduledStart` is 2026-12-05T00:00Z. Co-Invest never shows the tip time.
-3. **Search returns at most 10 groups,** even with `limit: 25`. They appear to be sorted by `volume_24h`.
+3. **Results look sorted by `volume_24h`.** (Correction, 20:15Z: an earlier note said search caps at 10 groups. An NFL search returned 14, so there is no cap; the NBA search returned 10 because only 10 NBA groups are in the index.) Groups can show a subset of outcomes: the NBA champion group listed 3 of its 8 teams.
 4. **Search misses listed games.** Two of the 11 NBA games in the next 72 hours could not be found by any query form tried:
    - HOU vs PHX (56980) and OKC vs LAL (56986).
    - "Lakers" returned three La Liga matches instead.

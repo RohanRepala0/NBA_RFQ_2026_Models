@@ -15,6 +15,9 @@ ET = ZoneInfo("America/New_York")
 # Oct 29, 2026 baseline (handoff section 10), outcome-0 side.
 BASELINE = {"median_spread_c": 0.27, "median_ask_1c": 917.0, "games": 5}
 
+# Findings withdrawn by a later RETRACTION row in data/findings.csv (matched on their text).
+WITHDRAWN = ["returned at most 10 groups even with limit 25"]
+
 BUCKETS = [(48, 1e9, "48h+"), (24, 48, "24-48h"), (6, 24, "6-24h"), (2, 6, "2-6h"),
            (0.5, 2, "30m-2h"), (0, 0.5, "under 30m")]
 # How far from a checkpoint a snapshot may be and still count for it (hours).
@@ -283,6 +286,39 @@ def write_liquidity_report(date: str | None = None) -> str:
                      f"{_walk(r.slip_1000, r.fill_1000, 1000)} | {'–' if pd.isna(r.hours_to_tip) else f'{r.hours_to_tip:.1f}'} |")
         L.append("")
 
+    # By sport / market type (latest snapshot of every market in the database)
+    allm = con.execute("""
+        WITH mk AS (SELECT market_id, outcome_id, arg_max(kind, ts) AS kd, arg_max(competition, ts) AS comp
+                    FROM markets GROUP BY 1, 2)
+        SELECT b.*, mk.kd, mk.comp FROM book_metrics b JOIN mk USING (market_id, outcome_id)
+        WHERE b.outcome_id = '0'
+        QUALIFY row_number() OVER (PARTITION BY b.market_id ORDER BY b.ts DESC) = 1""").df()
+    if len(allm):
+        def label(r):
+            if r.kd == "nba_game": return "NBA game"
+            if r.kd == "nba_champion": return "NBA champion (future)"
+            if r.kd == "other_sport": return f"{r.comp.split(':')[0]} game"
+            if r.kd == "soccer_3way": return f"{r.comp} match (each 3-way outcome)"
+            if r.kd == "future": return f"{r.comp} (future)"
+            return r.kd
+        allm["group"] = allm.apply(label, axis=1)
+        allm["both1k"] = (allm.fill_1000 >= 999.99) & (allm.o1_fill_1000 >= 999.99)
+        bys = allm.groupby("group").agg(books=("market_id", "count"), h=("hours_to_tip", "median"),
+                                        spread=("spread", "median"), a1=("ask_1c", "median"), b1=("bid_1c", "median"),
+                                        a3=("ask_3c", "median"), b3=("bid_3c", "median"), both1k=("both1k", "sum"),
+                                        ts=("ts", "max")).sort_values("a3", ascending=False)
+        L.append("## By sport and market type (latest snapshot of each market)")
+        L.append("")
+        L.append("| Market type | Books | Median hrs to start | Median spread | Median ask $ ≤1¢ | Median bid $ ≤1¢ | Median ask $ ≤3¢ | Median bid $ ≤3¢ | $1,000 fills both sides | Snapshot |")
+        L.append("|---|---|---|---|---|---|---|---|---|---|")
+        for g, r in bys.iterrows():
+            L.append(f"| {g} | {int(r.books)} | {'–' if pd.isna(r.h) else f'{r.h:.0f}'} | {_c(r.spread, 3)} | {_usd(r.a1)} | "
+                     f"{_usd(r.b1)} | {_usd(r.a3)} | {_usd(r.b3)} | {int(r.both1k)} of {int(r.books)} | {r.ts:%b %d %H:%M}Z |")
+        L.append("")
+        L.append("Futures and soccer outcomes are Yes/No books, so \"both sides\" means Yes and No. 24h volume per game "
+                 "(Co-Invest `volume_24h`, Dec 4 ~20:12Z): NFL median ~$661k, NBA median ~$58k.")
+        L.append("")
+
     # Oct 29 baseline
     L.append("## Against the Oct 29 baseline")
     L.append("")
@@ -309,11 +345,20 @@ def write_liquidity_report(date: str | None = None) -> str:
     from .store import read_findings
     f = read_findings()
     f = f[f.workstream == "WS1"]
-    if len(f):
+    corrections = f[f.finding.str.startswith("RETRACTION")]
+    active = f[~f.finding.str.startswith("RETRACTION")
+               & ~f.finding.apply(lambda t: any(w in t for w in WITHDRAWN))]
+    if len(active):
         L.append("## Findings logged so far (WS1)")
         L.append("")
-        for r in f.itertuples():
+        for r in active.itertuples():
             L.append(f"- **{r.finding}** Evidence: `{r.evidence_path}`. Suggested fix: {r.suggested_fix}")
+        L.append("")
+    if len(corrections):
+        L.append("### Corrections")
+        L.append("")
+        for r in corrections.itertuples():
+            L.append(f"- {r.ts}: {r.finding}")
         L.append("")
 
     path = REPORTS_DIR / f"liquidity_{date}.md"
