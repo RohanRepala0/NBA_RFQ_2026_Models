@@ -1,0 +1,6 @@
+# The repo root ignores every reports/ folder; this project's reports are deliverables.
+!reports/
+# Rebuildable index (source of truth is data/raw/, committed).
+data/*.duckdb
+data/*.duckdb.wal
+data/scheduler.log

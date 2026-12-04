@@ -1,0 +1,6 @@
+# tool: show_prediction_orderbook  args: {"market_id":"54724","outcome_id":"0","depth":20}
+# captured_utc: 2026-12-04T19:43:00Z (approx; call made between 19:42:18Z and 19:43:28Z)
+Orderbook for marketID 54724
+Outcome 0: bids 49.00% x 237, 48.999% x 62, 48.91% x 116, 48.90% x 35, 48.677% x 50, 48.477% x 412, 48.476% x 366, 48.475% x 594, 48.467% x 57, 48.40% x 291, 48.235% x 30, 48.00% x 52, 47.985% x 30, 47.977% x 260, 47.80% x 53, 47.528% x 10,036, 47.00% x 44, 46.70% x 100, 46.00% x 32, 45.912% x 20; asks 49.262% x 25, 49.263% x 394, 49.264% x 101, 49.265% x 133, 49.521% x 19, 49.701% x 27, 49.764% x 248, 49.789% x 574, 49.991% x 31, 50.00% x 33, 50.30% x 100, 50.50% x 51, 50.621% x 9,969, 51.00% x 46, 51.09% x 20, 52.00% x 46, 52.25% x 60, 97.63% x 296, 99.267% x 1,092, 99.667% x 2,407
+Liquid link (outcome 0 selected, not a prefilled order): https://app.liquid.trade/predict/hip4/54724?side=0
+Liquid opens these links in the account mode selected there, so the user confirms paper or live in Liquid before betting.
