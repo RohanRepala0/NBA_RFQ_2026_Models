@@ -36,15 +36,16 @@ class Universe:
     games: list[MarketSide]            # outcome-0 rows, NBA games tipping in window
     champion: list[MarketSide]
     comparator: list[MarketSide]       # one NFL game (outcome-0 row)
-    all_sides: dict = field(default_factory=dict)
+    side1: dict = field(default_factory=dict)   # market_id -> outcome-1 MarketSide
 
 
 def build_universe(meta: dict, now: datetime) -> Universe:
-    games = [s for s in games_in_window(nba_games(meta), now, INVENTORY_WINDOW_H) if s.outcome_id == "0"]
+    sides = games_in_window(nba_games(meta), now, INVENTORY_WINDOW_H)
+    games = [s for s in sides if s.outcome_id == "0"]
     nfl = [s for s in other_contests(meta, "NFL") if s.outcome_id == "0" and s.tip_utc and s.tip_utc > now]
     nfl.sort(key=lambda s: (s.tip_utc, int(s.market_id)))
     return Universe(sorted(games, key=lambda s: (s.tip_utc, int(s.market_id))),
-                    nba_champion(meta), nfl[:1])
+                    nba_champion(meta), nfl[:1], {s.market_id: s for s in sides if s.outcome_id == "1"})
 
 
 def plan_events(u: Universe, after: datetime, until: datetime) -> list[tuple[datetime, str, list[str]]]:
@@ -84,9 +85,14 @@ def targets_for(u: Universe, when: datetime, label: str, due: list[str], mirror_
         if context:
             out += [(m, "0") for m in u.champion]
             out += [(m, "0") for m in u.comparator if m.market_id not in due]
+    # Mirror check: pull outcome 1 right after outcome 0 (seconds apart), once per game.
+    fetched0 = {m.market_id for m, oid in out if oid == "0"}
     for m in u.games:
         if m.market_id not in mirror_done and m.tip_utc > when:
-            out.append((m, "1"))
+            if m.market_id not in fetched0:
+                out.append((m, "0"))
+            i = max(i for i, (s, oid) in enumerate(out) if s.market_id == m.market_id and oid == "0")
+            out.insert(i + 1, (u.side1.get(m.market_id, m), "1"))
             mirror_done.add(m.market_id)
     return out
 

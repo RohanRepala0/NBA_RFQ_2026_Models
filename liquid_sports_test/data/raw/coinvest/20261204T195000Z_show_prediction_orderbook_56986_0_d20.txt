@@ -1,0 +1,6 @@
+# tool: show_prediction_orderbook  args: {"market_id":"56986","outcome_id":"0","depth":20}
+# captured_utc: 2026-12-04T19:50:00Z (approx)
+Orderbook for marketID 56986
+Outcome 0: bids 41.502% x 33, 41.501% x 192, 41.50% x 217, 41.458% x 482, 41.457% x 377, 41.301% x 510, 41.30% x 990, 40.83% x 306, 37.79% x 60, 3.744% x 214, 2.341% x 300, 0.333% x 2,407, 0.10% x 1,000, 0.025% x 32,000; asks 41.504% x 454, 41.582% x 267, 41.705% x 361, 41.706% x 702, 41.946% x 344, 41.947% x 107, 42.436% x 217, 45.22% x 60, 88.006% x 67, 97.63% x 296, 99.667% x 2,407, 99.90% x 1,000, 99.975% x 32,000
+Liquid link (outcome 0 selected, not a prefilled order): https://app.liquid.trade/predict/hip4/56986?side=0
+Liquid opens these links in the account mode selected there, so the user confirms paper or live in Liquid before betting.

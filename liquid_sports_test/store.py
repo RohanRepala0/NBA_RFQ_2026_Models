@@ -9,7 +9,10 @@ from pathlib import Path
 
 import duckdb
 
-from .config import DB_PATH
+from .config import DB_PATH, ROOT
+
+FINDINGS_CSV = ROOT / "data" / "findings.csv"
+FINDINGS_COLS = ["ts", "workstream", "finding", "evidence_path", "suggested_fix"]
 
 SCHEMA = {
     "markets": """ts TIMESTAMPTZ, market_id VARCHAR, outcome_id VARCHAR, name VARCHAR, sport VARCHAR,
@@ -58,3 +61,21 @@ def insert_rows(con, table: str, rows: list[dict]) -> int:
 
 def already_ingested(con, path: str) -> bool:
     return con.execute("SELECT count(*) FROM ingested WHERE path = ?", [path]).fetchone()[0] > 0
+
+
+def append_finding(ts: str, workstream: str, finding: str, evidence_path: str, suggested_fix: str):
+    """Append one row to data/findings.csv (committed, append-only)."""
+    import csv
+    new = not FINDINGS_CSV.exists()
+    with FINDINGS_CSV.open("a", newline="") as f:
+        w = csv.writer(f)
+        if new:
+            w.writerow(FINDINGS_COLS)
+        w.writerow([ts, workstream, finding, evidence_path, suggested_fix])
+
+
+def read_findings():
+    import pandas as pd
+    if not FINDINGS_CSV.exists():
+        return pd.DataFrame(columns=FINDINGS_COLS)
+    return pd.read_csv(FINDINGS_CSV)
