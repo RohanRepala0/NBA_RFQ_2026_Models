@@ -482,7 +482,7 @@ def settle(rows: pd.DataFrame) -> pd.DataFrame:
 
 
 def run(start: date, end: date, history_start: date = config.SEASON_OPENER, bankroll: float = 5000.0,
-        db_path: Path | None = None) -> dict:
+        db_path: Path | None = None, out_dir: Path = REPLAY_DIR) -> dict:
     """Rebuild, project and replay `start`..`end`. Returns the decision rows, the tickets and the
     accuracy rows (also written under data/replay/)."""
     import shutil
@@ -490,11 +490,12 @@ def run(start: date, end: date, history_start: date = config.SEASON_OPENER, bank
     from .decision import Exposure
     from .pipeline import events_on
     from .storage import Storage
-    db_path = db_path or REPLAY_DIR / "replay.duckdb"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    db_path = db_path or out_dir / "replay.duckdb"
     for p in (db_path, Path(str(db_path) + ".wal")):
         if p.exists():
             p.unlink()
-    scen_dir = REPLAY_DIR / "scenarios"
+    scen_dir = out_dir / "scenarios"
     if scen_dir.exists():
         shutil.rmtree(scen_dir)
     shutil.copytree(config.SCENARIOS_DIR, scen_dir)
@@ -522,9 +523,9 @@ def run(start: date, end: date, history_start: date = config.SEASON_OPENER, bank
     if len(unsettled):
         notes.append(f"{len(unsettled)} ticket(s) on contracts Kalshi hasn't settled: left out")
     tickets = settle(picked[picked.settle_yes.notna()])
-    rows.to_pickle(REPLAY_DIR / "rows.pkl")
-    acc.to_csv(REPLAY_DIR / "accuracy.csv", index=False)
-    tickets.to_csv(REPLAY_DIR / "tickets.csv", index=False)
+    rows.to_pickle(out_dir / "rows.pkl")
+    acc.to_csv(out_dir / "accuracy.csv", index=False)
+    tickets.to_csv(out_dir / "tickets.csv", index=False)
     return {"rows": rows, "tickets": tickets, "accuracy": acc, "notes": notes}
 
 
@@ -627,17 +628,51 @@ def _brier_logloss(p: pd.Series, y: pd.Series) -> tuple[float, float]:
     return float(((p - y) ** 2).mean()), float(-(y * np.log(p) + (1 - y) * np.log(1 - p)).mean())
 
 
+def live_comparison(tickets: pd.DataFrame, solo: pd.DataFrame, start: date, end: date,
+                    ledger: Path | None = None) -> list[str]:
+    """The paper record in bets/ledger.csv (logged before tip, books as the anchor) beside the
+    replay on the same dates, and how many of the live contracts the replay also picked."""
+    ledger = ledger or config.REPO_DIR / "bets" / "ledger.csv"
+    if not ledger.exists():
+        return []
+    live = pd.read_csv(ledger)
+    live["date"] = pd.to_datetime(live.date_et).dt.date
+    live = live[(live.date >= start) & (live.date <= end) & live.settlement_value.notna()]
+    if live.empty:
+        return []
+    staked = live.suggested_stake_usd.astype(float).sum()
+    pnl = live.pnl_suggested_usd.astype(float).sum()
+    out = ["## Check against the live paper record", "",
+           "These dates have a real paper record in `bets/ledger.csv`, logged before tip with the sportsbooks' "
+           "consensus as the anchor and the hand-built rotations of the day (which the replay also uses).", "",
+           "| | Tickets | Won (expected) | Staked | P&L | Yield |", "|---|---|---|---|---|---|",
+           f"| Live paper record | {len(live)} | {int((live.outcome == 'won').sum())} ({live.p_blend.astype(float).sum():.1f}) | "
+           f"${staked:,.0f} | {_money(pnl)} | {100 * pnl / staked:+.1f}% |"]
+    for name, t in (("Replay, live rules on Kalshi", tickets), ("Replay, model alone", solo)):
+        r = _record(t)
+        if r["tickets"]:
+            out.append(f"| {name} | {r['tickets']} | {r['won']} ({r['expected']:.1f}) | ${r['staked']:,.0f} | "
+                       f"{_money(r['pnl'])} | {100 * r['yield']:+.1f}% |")
+    keys = set(zip(live.ticker, live.side.str.upper()))
+    if len(tickets):
+        both = sum(1 for k in zip(tickets.ticker, tickets.side) if k in keys)
+        out += ["", f"{both} of the replay's {len(tickets)} live-rule tickets are contracts the live job also "
+                f"ticketed (same contract and side; {len(keys)} live contracts in all)."]
+    return out + [""]
+
+
 def report(rows: pd.DataFrame, tickets: pd.DataFrame, acc: pd.DataFrame, solo: pd.DataFrame,
-           start: date, end: date) -> str:
+           start: date, end: date, title: str | None = None, intro: str | None = None,
+           extra: list[str] | None = None) -> str:
     from .decision import blend
     from .distributions import side_p
     acc = acc[acc.model_mean.notna() & acc.kalshi_mean.notna() & acc.actual.notna()].copy()
     acc["blend_mean"] = [blend(m, k, stat=s)[0] for m, k, s in zip(acc.model_mean, acc.kalshi_mean, acc.stat)]
     games = rows.event_id.nunique()
-    out = [f"# NBA replay, {start:%b %-d} to {end:%b %-d}", "",
-           "A backtest of the projection model on the dates the live job missed. Nothing here was logged "
-           "before the games: it is rebuilt afterwards from SportsGameOdds box scores and Kalshi's public "
-           "price history, and it is kept apart from the paper record in `bets/`.", "",
+    out = [title or f"# NBA replay, {start:%b %-d} to {end:%b %-d}", "",
+           intro or ("A backtest of the projection model on the dates the live job missed. Nothing here was "
+                     "logged before the games: it is rebuilt afterwards from SportsGameOdds box scores and "
+                     "Kalshi's public price history, and it is kept apart from the paper record in `bets/`."), "",
            f"**Coverage:** {rows.date.nunique()} game days, {games} games, {acc.player_id.nunique()} players, "
            f"{rows.ticker.nunique():,} Kalshi contracts (points, rebounds, assists) priced "
            f"{DECISION_MIN} minutes before tip.", ""]
@@ -714,6 +749,7 @@ def report(rows: pd.DataFrame, tickets: pd.DataFrame, acc: pd.DataFrame, solo: p
         lo, hi = _yield_interval(solo)
         out += [f"95% interval for the yield, resampling whole game days: {100 * lo:+.0f}% to {100 * hi:+.0f}%.", ""]
 
+    out += extra or []
     out += ["## Method and limits", "",
             "- **Rebuilt after the fact.** Projections use only box scores from earlier dates; Kalshi prices are "
             f"the last 1-minute candle at or before tip - {DECISION_MIN}m; results are Kalshi's settlements "
@@ -732,28 +768,35 @@ def report(rows: pd.DataFrame, tickets: pd.DataFrame, acc: pd.DataFrame, solo: p
     return "\n".join(out) + "\n"
 
 
-def replay(start: date, end: date, fetch: bool = True, rerun: bool = True, docs: bool = False) -> str:
+def replay(start: date, end: date, fetch: bool = True, rerun: bool = True, docs: bool = False,
+           out_dir: Path = REPLAY_DIR, doc_name: str = "REPLAY.md") -> str:
     """Fetch what's missing, replay, and write the report (data/replay/REPLAY.md; with `docs`,
     also docs/REPLAY.md). Returns the report."""
     if fetch:
         print(f"SportsGameOdds objects spent: {fetch_sgo(config.SEASON_OPENER, end)}", flush=True)
         print(f"Kalshi events written: {fetch_kalshi(start, end)}", flush=True)
     if rerun:
-        out = run(start, end)
+        out = run(start, end, out_dir=out_dir)
         for n in out["notes"][:20]:
             print("note:", n)
         rows, tickets, acc = out["rows"], out["tickets"], out["accuracy"]
     else:
-        rows = pd.read_pickle(REPLAY_DIR / "rows.pkl")
-        f = REPLAY_DIR / "tickets.csv"
+        rows = pd.read_pickle(out_dir / "rows.pkl")
+        f = out_dir / "tickets.csv"
         tickets = pd.read_csv(f) if f.stat().st_size > 1 else pd.DataFrame()
-        acc = pd.read_csv(REPLAY_DIR / "accuracy.csv")
+        acc = pd.read_csv(out_dir / "accuracy.csv")
     solo = model_only(rows)
-    solo.to_csv(REPLAY_DIR / "model_only.csv", index=False)
-    md = report(rows, tickets, acc, solo, start, end)
-    (REPLAY_DIR / "REPLAY.md").write_text(md)
+    solo.to_csv(out_dir / "model_only.csv", index=False)
+    title = intro = None
+    extra = live_comparison(tickets, solo, start, end)
+    if extra:
+        title = f"# NBA replay, {start:%b %-d} to {end:%b %-d}: a check against the paper record"
+        intro = ("The same replay run on dates the live job did cover, to see how far a rebuilt-afterwards "
+                 "backtest sits from what was logged before tip. A backtest, kept apart from `bets/`.")
+    md = report(rows, tickets, acc, solo, start, end, title=title, intro=intro, extra=extra)
+    (out_dir / doc_name).write_text(md)
     if docs:
-        (config.REPO_DIR / "docs" / "REPLAY.md").write_text(md)
+        (config.REPO_DIR / "docs" / doc_name).write_text(md)
     return md
 
 

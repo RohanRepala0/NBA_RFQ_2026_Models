@@ -856,7 +856,9 @@ def cmd_replay(args, storage, now_fn) -> int:
     SportsGameOdds, Kalshi's settled ladders and price history. Its own DB under data/replay/;
     never the decision log or bets/."""
     from .replay import replay
-    print(replay(args.start, args.end, fetch=not args.no_fetch, rerun=not args.report_only, docs=args.docs))
+    from .replay import REPLAY_DIR
+    kw = {} if not args.name else {"out_dir": REPLAY_DIR / args.name, "doc_name": f"REPLAY_{args.name.upper()}.md"}
+    print(replay(args.start, args.end, fetch=not args.no_fetch, rerun=not args.report_only, docs=args.docs, **kw))
     return 0
 
 
@@ -990,7 +992,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--end", type=_parse_date, required=True)
     p.add_argument("--no-fetch", action="store_true", help="Use what's already under data/replay/")
     p.add_argument("--report-only", action="store_true", help="Re-render the report from the last run")
-    p.add_argument("--docs", action="store_true", help="Also write docs/REPLAY.md")
+    p.add_argument("--docs", action="store_true", help="Also write docs/REPLAY.md (docs/REPLAY_<NAME>.md with --name)")
+    p.add_argument("--name", help="Keep this run apart: data/replay/<name>/ and REPLAY_<NAME>.md")
     p = sub.add_parser("fit", help="Fit eff_per_usg_point and spacing_coef from team-changers")
     p.add_argument("--input", required=True, help="CSV of player-season pairs (see cold_start_usage/fit.py)")
     p.add_argument("--teams-old", help="Team shooting table for the earlier season")
