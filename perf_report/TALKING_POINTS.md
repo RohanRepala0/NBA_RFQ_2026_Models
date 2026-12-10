@@ -24,12 +24,13 @@ Every number here is in `MODEL_PORTFOLIO.md` with its sample size and interval. 
    kickoff went 7–2." *Small samples.*
 8. **"Everything is reproducible."** I rebuilt the football pipeline from scratch and it reproduced all 53 published
    picks exactly. Every metric in my write-up has a script.
-9. **"When the daily job didn't run in November, I replayed those dates instead of guessing."** I rebuilt
-   Nov 1–22 after the fact from box scores and Kalshi's public price history: 160 games, about 26,000 contracts,
-   projections from earlier games only. Kalshi's price beat my projection on every stat (points: 4.9 vs 5.2
-   average miss). My rules require the market's own price to agree before a trade, and they broke even: 71
-   tickets, +0.8%. The model alone would have lost 16% over 198 tickets, winning 92 when it expected 120.
-   *Backtest, not paper trades; see `docs/REPLAY.md`.*
+9. **"When the daily job stopped running, I replayed the missed dates instead of guessing."** I rebuilt
+   Nov 1–Dec 9 after the fact from box scores and Kalshi's public price history: 254 games, about 42,000
+   contracts, projections from earlier games only. Kalshi's price beat my projection on every stat (points:
+   4.8 vs 5.1 average miss), and where the model disagreed with Kalshi, the disagreement had **zero
+   correlation** (−0.02) with what the player then did. My rules require the market's own price to agree
+   before a trade, and they broke even: 124 tickets, +0.4%. The model alone would have lost 12% over 332
+   tickets, winning 158 when it expected 202. *Backtest, not paper trades; see `docs/REPLAY.md`.*
 
 ## Don't say
 
@@ -75,11 +76,14 @@ Every number here is in `MODEL_PORTFOLIO.md` with its sample size and interval. 
 **"What happened with the NBA system after October?"**
 > "The automated job stopped running, so I replayed the missed dates as a backtest. Kalshi's ladders give
 > every contract's bid and ask minute by minute, so I priced each one 15 minutes before tip with projections
-> built only from earlier games. Two findings. First, the market's price was a better forecast than my
-> projection on points, rebounds and assists, the same answer October gave me. Second, the guardrail that
-> requires the market's own fair price to agree did its job: those trades broke even, while the trades the
-> model alone wanted lost about 16%. So the model isn't an edge by itself. What I'd test next is whether it
-> adds anything as a filter on market signals."
+> built only from earlier games: 254 games through Dec 9. Two findings. First, the market's price was a
+> better forecast than my projection on points, rebounds and assists, the same answer October gave me. When
+> my model disagreed with the price, the disagreement had no correlation with the result, so it wasn't
+> information the market had missed. Second, the guardrail that requires the market's own fair price to
+> agree did its job: those trades broke even, while the trades the model alone wanted lost about 12%. So the
+> model isn't an edge by itself, and the risk rule kept that from costing money. Next I'd stop trying to
+> out-forecast the price and look at execution instead: resting limit orders, and sportsbook moves the venue
+> hasn't followed yet."
 
 **"What would you do differently?"** (if time)
 > "Get a small real-money record on the football early-number rule, so I can measure execution against the

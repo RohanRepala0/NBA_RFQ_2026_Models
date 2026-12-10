@@ -24,7 +24,7 @@ looks wrong. It is tested walk-forward: each season is predicted with a model fi
 | …and this season | **+0.89 points** a pick (+0.38 to +1.40); 36–29, +3.7 units | 65 picks, 2026 weeks 1–11 (small sample) |
 | …posted publicly before kickoff | **7–2, +4.4 units**; the line moved +2.4 points toward the picks | 9 picks, Oct 2026 (small sample); 10 more logged before this weekend's games |
 | **NBA props: honest grading** | 79 paper trades on Kalshi and Polymarket US, graded against the venue's own closing price. The record showed **no edge (−25% on paper)** before any real fill was logged | 79 trades, Oct 20–31, 2026 (small sample) |
-| …replayed through November | Kalshi's price beat my projection on every stat. The live rules, which need the market's own price to agree, **broke even (+0.8%)**; the model alone would have **lost 16%** | 160 games, Nov 1–22, 2026 (backtest) |
+| …replayed through Dec 9 | Kalshi's price beat my projection on every stat. The live rules, which need the market's own price to agree, **broke even (+0.4%, 124 tickets)**; the model alone would have **lost 12%** (332 tickets) | 254 games, Nov 1–Dec 9, 2026 (backtest) |
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="charts/cfb_clv_distribution-dark.png"><img alt="College football closing line value" src="charts/cfb_clv_distribution-light.png" width="620"></picture>
 

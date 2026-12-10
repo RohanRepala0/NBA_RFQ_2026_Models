@@ -1,26 +1,28 @@
-# NBA replay, Nov 1 to Nov 22
+# NBA replay, Nov 1 to Dec 9
 
 A backtest of the projection model on the dates the live job missed. Nothing here was logged before the games: it is rebuilt afterwards from SportsGameOdds box scores and Kalshi's public price history, and it is kept apart from the paper record in `bets/`.
 
-**Coverage:** 21 game days, 160 games, 286 players, 26,171 Kalshi contracts (points, rebounds, assists) priced 15 minutes before tip.
+**Coverage:** 36 game days, 254 games, 304 players, 41,856 Kalshi contracts (points, rebounds, assists) priced 15 minutes before tip.
 
 ## 1. Projection accuracy: the model against Kalshi's own price
 
 Each player's Kalshi ladder 15 minutes before tip implies a mean; the model's projection was made from box scores before that date. Mean absolute error against what the player actually did (players who played).
 
-| Stat | Player-games | Model MAE | Kalshi MAE | Blend MAE (20% model) | Model closer | Model bias |
-|---|---|---|---|---|---|---|
-| Points | 2,099 | 5.19 | 4.91 | 4.91 | 45% | -0.76 |
-| Rebounds | 2,028 | 2.06 | 1.97 | 1.97 | 49% | -0.23 |
-| Assists | 1,709 | 1.64 | 1.61 | 1.60 | 50% | -0.28 |
+| Stat | Player-games | Model MAE | Kalshi MAE | Blend MAE (20% model) | Model closer | Model bias | Signal in the disagreement |
+|---|---|---|---|---|---|---|---|
+| Points | 3,369 | 5.11 | 4.84 | 4.84 | 45% | -0.80 | -0.02 |
+| Rebounds | 3,254 | 2.04 | 1.96 | 1.96 | 49% | -0.29 | -0.02 |
+| Assists | 2,778 | 1.61 | 1.58 | 1.58 | 49% | -0.29 | +0.01 |
+
+*Signal in the disagreement*: the correlation between how far the model sat from Kalshi and how far the player then landed from Kalshi, in the same direction. Zero means the model's disagreement carried no information the price didn't already have.
 
 Every two-sided rung (spread 10c or less, mid 3-97%), as a probability of YES. Lower is better.
 
 | Forecast | Rungs | Brier | Log loss |
 |---|---|---|---|
-| Kalshi mid | 20,778 | 0.1591 | 0.4856 |
-| Model | 20,778 | 0.1703 | 0.5266 |
-| Blend (20% model) | 20,778 | 0.1603 | 0.4924 |
+| Kalshi mid | 33,673 | 0.1591 | 0.4860 |
+| Model | 33,673 | 0.1695 | 0.5245 |
+| Blend (20% model) | 33,673 | 0.1602 | 0.4925 |
 
 ## 2. The live rules, with Kalshi standing in for the sportsbooks
 
@@ -28,20 +30,23 @@ The live job's rules unchanged (decision.py): the blend must clear the fee-adjus
 
 | Stat | Tickets | Won (expected) | Staked | P&L | Yield | CLV |
 |---|---|---|---|---|---|---|
-| All | 71 | 49 (51.7) | $1,701 | +$13.09 | +0.8% | -1.0c |
-| assists | 11 | 6 (6.7) | $272 | -$6.03 | -2.2% | -0.8c |
-| points | 56 | 41 (42.2) | $1,330 | +$26.83 | +2.0% | -0.9c |
-| rebounds | 4 | 2 (2.7) | $98.71 | -$7.71 | -7.8% | -2.2c |
+| All | 124 | 86 (91.6) | $2,963 | +$12.78 | +0.4% | -0.9c |
+| assists | 16 | 11 (10.2) | $396 | +$79.25 | +20.0% | -0.1c |
+| points | 102 | 73 (77.7) | $2,443 | -$32.83 | -1.3% | -0.9c |
+| rebounds | 6 | 2 (3.7) | $125 | -$33.64 | -27.0% | -2.0c |
 
 | Week | Tickets | Won (expected) | Staked | P&L | Yield | CLV |
 |---|---|---|---|---|---|---|
-| All | 71 | 49 (51.7) | $1,701 | +$13.09 | +0.8% | -1.0c |
+| All | 124 | 86 (91.6) | $2,963 | +$12.78 | +0.4% | -0.9c |
 | Oct 26-Nov 1 | 1 | 1 (0.7) | $24.68 | +$15.32 | +62.1% | +2.5c |
 | Nov 2-8 | 25 | 14 (17.5) | $594 | -$109.75 | -18.5% | -1.2c |
 | Nov 9-15 | 15 | 13 (10.8) | $368 | +$124.07 | +33.7% | -1.9c |
 | Nov 16-22 | 30 | 21 (22.7) | $715 | -$16.55 | -2.3% | -0.4c |
+| Nov 23-29 | 21 | 12 (15.7) | $520 | -$103.53 | -19.9% | -1.0c |
+| Nov 30-Dec 6 | 29 | 23 (21.9) | $669 | +$113.55 | +17.0% | -0.5c |
+| Dec 7-13 | 3 | 2 (2.4) | $73.33 | -$10.33 | -14.1% | -1.2c |
 
-95% interval for the yield, resampling whole game days: -16% to +20%.
+95% interval for the yield, resampling whole game days: -13% to +15%.
 
 | Date | Game | Contract | Ask | Contracts | Stake | Model | Kalshi | Result | P&L |
 |---|---|---|---|---|---|---|---|---|---|
@@ -116,6 +121,59 @@ The live job's rules unchanged (decision.py): the blend must clear the fee-adjus
 | 2026-11-22 | IND @ NYK | Josh Hart 15+ NO | 80c | 30 | $24.34 | 7.1 | 9.5 | won | +$5.66 |
 | 2026-11-22 | BOS @ GSW | Charles Bassey 5+ YES | 75c | 32 | $24.42 | 10.5 | 8.0 | won | +$7.58 |
 | 2026-11-22 | BOS @ GSW | Luka Garza 10+ NO | 69c | 35 | $24.68 | 5.9 | 7.1 | lost | -$24.68 |
+| 2026-11-23 | PHX @ NOP | Luke Kennard 5+ YES | 64c | 38 | $24.94 | 9.0 | 6.7 | lost | -$24.94 |
+| 2026-11-23 | PHX @ NOP | Saddiq Bey 15+ YES | 48c | 50 | $24.88 | 17.3 | 14.8 | won | +$25.12 |
+| 2026-11-23 | LAC @ HOU | Brook Lopez 10+ YES | 61c | 39 | $24.44 | 13.9 | 11.4 | lost | -$24.44 |
+| 2026-11-23 | LAC @ HOU | Reed Sheppard 5+ YES | 74c | 33 | $24.87 | 9.5 | 7.8 | won | +$8.13 |
+| 2026-11-24 | DET @ ORL | Daniss Jenkins 4+ AST YES | 70c | 34 | $24.30 | 5.1 | 6.1 | won | +$9.70 |
+| 2026-11-25 | MIN @ OKC | Shai Gilgeous-Alexander 25+ NO | 16c | 147 | $24.91 | 29.1 | 32.9 | lost | -$24.91 |
+| 2026-11-25 | CLE @ NYK | Josh Hart 15+ NO | 82c | 30 | $24.91 | 7.4 | 9.4 | lost | -$24.91 |
+| 2026-11-25 | CLE @ NYK | Tyrese Proctor 5+ YES | 71c | 34 | $24.64 | 10.1 | 7.1 | lost | -$24.64 |
+| 2026-11-25 | BKN @ MIL | Myles Turner 15+ NO | 81c | 30 | $24.63 | 8.1 | 9.6 | won | +$5.37 |
+| 2026-11-25 | LAC @ MEM | Kobe Sanders 5+ YES | 62c | 39 | $24.83 | 6.5 | 6.8 | lost | -$24.83 |
+| 2026-11-25 | SAC @ GSW | Malik Monk 15+ NO | 74c | 33 | $24.87 | 8.6 | 10.6 | won | +$8.13 |
+| 2026-11-27 | DAL @ PHX | Zaccharie Risacher 5+ YES | 78c | 31 | $24.56 | 9.1 | 9.2 | won | +$6.44 |
+| 2026-11-27 | NOP @ LAC | Brook Lopez 10+ YES | 55c | 44 | $24.97 | 13.4 | 10.5 | won | +$19.03 |
+| 2026-11-28 | ORL @ WAS | Khris Middleton 10+ NO | 76c | 32 | $24.73 | 4.4 | 6.1 | won | +$7.27 |
+| 2026-11-28 | ORL @ WAS | Nikola Vučević 10+ NO | 73c | 33 | $24.55 | 4.7 | 5.9 | lost | -$24.55 |
+| 2026-11-28 | OKC @ MIL | Bennett Stirtz 15+ NO | 76c | 32 | $24.73 | 8.2 | 10.4 | won | +$7.27 |
+| 2026-11-28 | OKC @ MIL | Kel'el Ware 15+ NO | 72c | 34 | $24.96 | 9.2 | 10.8 | lost | -$24.96 |
+| 2026-11-28 | OKC @ MIL | Myles Turner 15+ NO | 75c | 32 | $24.42 | 7.6 | 10.3 | won | +$7.58 |
+| 2026-11-29 | LAL @ MEM | Quentin Grimes 5+ YES | 79c | 31 | $24.86 | 11.3 | 8.9 | won | +$6.14 |
+| 2026-11-29 | ORL @ DET | Anthony Black 10+ YES | 63c | 38 | $24.57 | 14.4 | 11.7 | lost | -$24.57 |
+| 2026-11-29 | MIN @ SAC | Emanuel Sharp 10+ NO | 72c | 34 | $24.96 | 4.0 | 6.4 | won | +$9.04 |
+| 2026-11-30 | WAS @ CHA | Christian Anderson Jr. 10+ NO | 72c | 34 | $24.96 | 6.4 | 6.4 | won | +$9.04 |
+| 2026-11-30 | OKC @ BKN | Noah Clowney 5+ YES | 74c | 33 | $24.87 | 9.1 | 7.9 | won | +$8.13 |
+| 2026-11-30 | LAL @ HOU | Quentin Grimes 5+ YES | 76c | 32 | $24.73 | 10.8 | 8.5 | won | +$7.27 |
+| 2026-11-30 | BOS @ DAL | Zaccharie Risacher 5+ YES | 79c | 31 | $24.86 | 9.0 | 9.3 | lost | -$24.86 |
+| 2026-11-30 | SAS @ MIL | Harrison Barnes 10+ NO | 73c | 33 | $24.55 | 5.0 | 6.7 | won | +$8.45 |
+| 2026-11-30 | NOP @ SAC | Precious Achiuwa 6+ REB NO | 51c | 47 | $24.80 | 3.7 | 5.4 | lost | -$24.80 |
+| 2026-11-30 | NOP @ SAC | Trendon Watford 4+ REB NO | 36c | 3 | $1.13 | 2.7 | 4.5 | lost | -$1.13 |
+| 2026-12-01 | IND @ CLE | Donovan Mitchell 6+ AST NO | 39c | 61 | $24.81 | 5.1 | 6.2 | won | +$36.19 |
+| 2026-12-01 | IND @ CLE | Tyrese Proctor 15+ NO | 78c | 31 | $24.56 | 9.6 | 9.9 | won | +$6.44 |
+| 2026-12-01 | MEM @ PHI | Dominick Barlow 10+ NO | 77c | 31 | $24.26 | 3.7 | 6.2 | lost | -$24.26 |
+| 2026-12-01 | NYK @ CHI | Miles McBride 10+ NO | 72c | 34 | $24.96 | 4.8 | 6.5 | won | +$9.04 |
+| 2026-12-01 | TOR @ HOU | Amen Thompson 6+ AST NO | 74c | 33 | $24.87 | 2.9 | 4.0 | won | +$8.13 |
+| 2026-12-02 | CHA @ BOS | Baylor Scheierman 10+ NO | 80c | 30 | $24.34 | 5.3 | 5.2 | won | +$5.66 |
+| 2026-12-02 | BKN @ OKC | Danny Wolf 5+ YES | 71c | 34 | $24.64 | 9.1 | 7.2 | won | +$9.36 |
+| 2026-12-02 | BKN @ OKC | Noah Clowney 5+ YES | 73c | 33 | $24.55 | 9.4 | 7.8 | won | +$8.45 |
+| 2026-12-02 | ORL @ DAL | Goga Bitadze 4+ AST NO | 85c | 29 | $24.91 | 1.2 | 1.7 | won | +$4.09 |
+| 2026-12-02 | ORL @ DAL | Santi Aldama 10+ NO | 71c | 34 | $24.64 | 6.7 | 6.6 | won | +$9.36 |
+| 2026-12-02 | TOR @ SAS | De'Aaron Fox 6+ AST NO | 46c | 52 | $24.83 | 4.1 | 5.8 | won | +$27.17 |
+| 2026-12-02 | MIN @ LAC | Max Strus 15+ NO | 75c | 2 | $1.53 | 7.6 | 10.5 | won | +$0.47 |
+| 2026-12-03 | WAS @ MIA | Ryan Conwell 5+ YES | 73c | 33 | $24.55 | 9.6 | 7.6 | won | +$8.45 |
+| 2026-12-03 | WAS @ MIA | Tre Johnson 10+ NO | 73c | 33 | $24.55 | 5.4 | 6.4 | lost | -$24.55 |
+| 2026-12-03 | CLE @ CHI | Buddy Hield 10+ YES | 67c | 36 | $24.68 | 15.2 | 12.7 | won | +$11.32 |
+| 2026-12-03 | CLE @ CHI | Tyrese Proctor 5+ YES | 67c | 36 | $24.68 | 8.8 | 6.7 | lost | -$24.68 |
+| 2026-12-04 | SAS @ DAL | Max Christie 10+ NO | 78c | 31 | $24.56 | 5.6 | 5.5 | won | +$6.44 |
+| 2026-12-06 | MIL @ UTA | Ousmane Dieng 10+ NO | 72c | 34 | $24.96 | 5.2 | 6.7 | won | +$9.04 |
+| 2026-12-06 | LAL @ OKC | Kenrich Williams 5+ YES | 70c | 34 | $24.30 | 8.9 | 7.1 | won | +$9.70 |
+| 2026-12-06 | LAL @ OKC | Quentin Grimes 5+ YES | 79c | 31 | $24.86 | 10.6 | 9.1 | won | +$6.14 |
+| 2026-12-06 | LAC @ MIN | Joan Beringer 5+ YES | 62c | 39 | $24.83 | 8.1 | 6.0 | won | +$14.17 |
+| 2026-12-06 | SAC @ DEN | Julian Strawther 10+ NO | 60c | 40 | $24.68 | 6.1 | 8.1 | won | +$15.32 |
+| 2026-12-07 | CHA @ TOR | Jamal Shead 5+ YES | 68c | 35 | $24.34 | 8.1 | 6.9 | lost | -$24.34 |
+| 2026-12-07 | GSW @ NOP | Gui Santos 5+ YES | 77c | 31 | $24.26 | 8.7 | 8.8 | won | +$6.74 |
+| 2026-12-08 | SAS @ MEM | Taylor Hendricks 5+ YES | 76c | 32 | $24.73 | 10.6 | 8.0 | won | +$7.27 |
 
 ## 3. The model alone against Kalshi's asks
 
@@ -123,28 +181,31 @@ What the projection would have bought with no market anchor: its own probability
 
 | Stat | Tickets | Won (expected) | Staked | P&L | Yield | CLV |
 |---|---|---|---|---|---|---|
-| All | 198 | 92 (120.4) | $3,149 | -$495.83 | -15.7% | -0.6c |
-| assists | 54 | 24 (32.3) | $850 | -$128.15 | -15.1% | -0.8c |
-| points | 78 | 43 (49.4) | $1,347 | -$114.79 | -8.5% | -0.8c |
-| rebounds | 66 | 25 (38.6) | $952 | -$252.89 | -26.6% | -0.3c |
+| All | 332 | 158 (201.7) | $5,398 | -$665.56 | -12.3% | -0.5c |
+| assists | 76 | 34 (43.8) | $1,201 | -$93.57 | -7.8% | -0.6c |
+| points | 131 | 75 (87.9) | $2,220 | -$184.91 | -8.3% | -0.7c |
+| rebounds | 125 | 49 (69.9) | $1,977 | -$387.08 | -19.6% | -0.2c |
 
 | Model edge | Tickets | Won (expected) | Staked | P&L | Yield | CLV |
 |---|---|---|---|---|---|---|
-| All | 198 | 92 (120.4) | $3,149 | -$495.83 | -15.7% | -0.6c |
-| 4-6pp | 6 | 2 (1.9) | $75.01 | -$33.01 | -44.0% | -1.0c |
-| 6-9pp | 13 | 4 (5.0) | $4.38 | -$0.38 | -8.7% | +0.0c |
-| 9-12pp | 41 | 18 (21.4) | $433 | +$59.49 | +13.8% | -0.8c |
-| 12-15pp | 138 | 68 (92.1) | $2,637 | -$521.93 | -19.8% | -0.6c |
+| All | 332 | 158 (201.7) | $5,398 | -$665.56 | -12.3% | -0.5c |
+| 4-6pp | 10 | 3 (3.2) | $101 | +$4.14 | +4.1% | -0.6c |
+| 6-9pp | 19 | 8 (7.9) | $30.71 | +$3.29 | +10.7% | -0.4c |
+| 9-12pp | 62 | 28 (32.6) | $587 | +$96.70 | +16.5% | -0.6c |
+| 12-15pp | 241 | 119 (158.0) | $4,679 | -$769.69 | -16.5% | -0.5c |
 
 | Week | Tickets | Won (expected) | Staked | P&L | Yield | CLV |
 |---|---|---|---|---|---|---|
-| All | 198 | 92 (120.4) | $3,149 | -$495.83 | -15.7% | -0.6c |
+| All | 332 | 158 (201.7) | $5,398 | -$665.56 | -12.3% | -0.5c |
 | Oct 26-Nov 1 | 9 | 3 (4.7) | $150 | -$72.81 | -48.6% | -1.7c |
 | Nov 2-8 | 55 | 23 (32.9) | $900 | -$269.67 | -30.0% | -0.7c |
 | Nov 9-15 | 66 | 33 (41.0) | $1,050 | +$25.38 | +2.4% | -0.9c |
 | Nov 16-22 | 68 | 33 (41.7) | $1,050 | -$178.73 | -17.0% | -0.0c |
+| Nov 23-29 | 57 | 27 (33.9) | $900 | -$112.54 | -12.5% | -0.0c |
+| Nov 30-Dec 6 | 60 | 31 (36.5) | $1,049 | -$4.47 | -0.4% | -0.5c |
+| Dec 7-13 | 17 | 8 (10.8) | $300 | -$52.72 | -17.6% | -0.7c |
 
-95% interval for the yield, resampling whole game days: -31% to +0%.
+95% interval for the yield, resampling whole game days: -24% to +0%.
 
 ## Method and limits
 
@@ -154,4 +215,4 @@ What the projection would have bought with no market anchor: its own probability
 - **Fills are assumed.** Candles carry prices, not depth: each ticket assumes its size was available at the top ask. Stakes are at most $25; the live tickets in October found a median of 166 contracts at or under their limit.
 - **Correlated sample.** Bets on one slate share news and minutes; treat these as a few dozen independent days, not hundreds of independent bets.
 
-Reproduce: `python -m cold_start_usage.cli replay --start 2026-11-01 --end 2026-11-22`. Tickets, decision rows and the accuracy table are written under `data/replay/` (git-ignored).
+Reproduce: `python -m cold_start_usage.cli replay --start 2026-11-01 --end 2026-12-09`. Tickets, decision rows and the accuracy table are written under `data/replay/` (git-ignored).

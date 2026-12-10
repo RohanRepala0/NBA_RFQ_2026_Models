@@ -517,7 +517,11 @@ def run(start: date, end: date, history_start: date = config.SEASON_OPENER, bank
         storage.close()
     rows = pd.concat([r for r in all_rows if len(r)], ignore_index=True)
     acc = pd.concat([a for a in all_acc if len(a)], ignore_index=True)
-    tickets = settle(rows[(rows.decision == "actionable") & (_stake(rows) > 0)])
+    picked = rows[(rows.decision == "actionable") & (_stake(rows) > 0)]
+    unsettled = picked[picked.settle_yes.isna()]
+    if len(unsettled):
+        notes.append(f"{len(unsettled)} ticket(s) on contracts Kalshi hasn't settled: left out")
+    tickets = settle(picked[picked.settle_yes.notna()])
     rows.to_pickle(REPLAY_DIR / "rows.pkl")
     acc.to_csv(REPLAY_DIR / "accuracy.csv", index=False)
     tickets.to_csv(REPLAY_DIR / "tickets.csv", index=False)
@@ -535,7 +539,7 @@ def model_only(rows: pd.DataFrame, bankroll: float = 5000.0) -> pd.DataFrame:
     quarter-Kelly caps game by game. The live rules refuse these ("model-only value")."""
     from .decision import Exposure, pick_per_group, size_positions, tau_for
     from .fees import fee_per_contract
-    r = rows[rows.p_model.notna() & rows.ask.notna() & rows.player_id.notna()].copy()
+    r = rows[rows.p_model.notna() & rows.ask.notna() & rows.player_id.notna() & rows.settle_yes.notna()].copy()
     r = r[~r.reason.fillna("").str.startswith(STRUCTURAL)]
     r = r[(r.ask >= 0.05) & (r.ask <= 0.95)]
     r["cost"] = [a + fee_per_contract("kalshi", config.PLANNED_CONTRACTS, a) for a in r.ask]
@@ -642,17 +646,21 @@ def report(rows: pd.DataFrame, tickets: pd.DataFrame, acc: pd.DataFrame, solo: p
             "Each player's Kalshi ladder 15 minutes before tip implies a mean; the model's projection was made "
             "from box scores before that date. Mean absolute error against what the player actually did "
             "(players who played).", "",
-            "| Stat | Player-games | Model MAE | Kalshi MAE | Blend MAE (20% model) | Model closer | Model bias |",
-            "|---|---|---|---|---|---|---|"]
+            "| Stat | Player-games | Model MAE | Kalshi MAE | Blend MAE (20% model) | Model closer | Model bias | "
+            "Signal in the disagreement |",
+            "|---|---|---|---|---|---|---|---|"]
     for stat in REPLAY_STATS:
         a = acc[acc.stat == stat]
         if a.empty:
             continue
         em, ek, eb = (a.model_mean - a.actual).abs(), (a.kalshi_mean - a.actual).abs(), (a.blend_mean - a.actual).abs()
         closer = ((a.model_mean - a.actual).abs() < (a.kalshi_mean - a.actual).abs()).mean()
+        signal = (a.model_mean - a.kalshi_mean).corr(a.actual - a.kalshi_mean)
         out.append(f"| {stat.title()} | {len(a):,} | {em.mean():.2f} | {ek.mean():.2f} | {eb.mean():.2f} | "
-                   f"{100 * closer:.0f}% | {(a.model_mean - a.actual).mean():+.2f} |")
-    out.append("")
+                   f"{100 * closer:.0f}% | {(a.model_mean - a.actual).mean():+.2f} | {signal:+.2f} |")
+    out += ["", "*Signal in the disagreement*: the correlation between how far the model sat from Kalshi and how "
+            "far the player then landed from Kalshi, in the same direction. Zero means the model's disagreement "
+            "carried no information the price didn't already have.", ""]
 
     cal = rows[(rows.side == "YES") & rows.p_model.notna() & rows.bid.notna() & rows.ask.notna()
                & rows.result.isin(["yes", "no"]) & rows.kalshi_mean.notna()].copy()
