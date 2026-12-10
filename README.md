@@ -21,6 +21,10 @@ python -m pytest -q                      # 181 offline tests
 
 `python -m cold_start_usage.cli daily` runs the whole pipeline unattended. Each run grades past days, takes the slate and each game's pre-tip checkpoints, builds rotations from recent box scores, logs paper tickets and sends alerts, and does only what's due. The workflow in `.github/workflows/nba-daily.yml` runs it on a schedule and commits `bets/`. The season record is [`bets/SEASON.md`](bets/SEASON.md). For setup (secrets, first run), schedule and costs, see [`docs/DAILY_JOB.md`](docs/DAILY_JOB.md).
 
+## Replay of missed dates (backtest)
+
+`python -m cold_start_usage.cli replay --start 2026-11-01 --end 2026-12-09 --docs` rebuilds dates the live job didn't run, after the fact. It takes box scores from SportsGameOdds (about one object per game) and Kalshi's settled ladders with their 1-minute price history (public, no key). It projects each game from earlier box scores only and prices every points, rebounds and assists rung 15 minutes before tip. The result is [`docs/REPLAY.md`](docs/REPLAY.md). It is a backtest: it never writes to `bets/`, and the sportsbooks' pre-game lines can't be rebuilt, so Kalshi's own ladder stands in for them.
+
 ## Opening Night plan: cron goes live before Tue 10/20
 
 The job is installed on a local machine **before Opening Night (Tuesday, October 20, 2026; first tip 3:00 PM ET)**, so the first snapshot history starts with the first tip of the season. It runs every 5 minutes:
@@ -144,7 +148,7 @@ It's one pick per player-game and stat, sized at quarter Kelly, capped at 0.5% o
 | `cold_start_usage/` | The package (module map in `HANDOFF.md` section 5) |
 | `data/` | Inputs, the catalog outputs and the roster sources. The DuckDB file and raw cache are git-ignored. |
 | `bets/` | The bet journal, committed: every ticket, fill and result by day (`cli journal`; see [`bets/README.md`](bets/README.md)) |
-| `docs/` | Architecture diagrams, catalog, board snapshot, venue and scaling notes |
+| `docs/` | Architecture diagrams, catalog, board snapshot, venue and scaling notes, the replay of missed dates |
 | `v0/` | The reference implementation |
 | `examples/` | Synthetic payloads |
 | `reports/` | Generated outputs (git-ignored) |

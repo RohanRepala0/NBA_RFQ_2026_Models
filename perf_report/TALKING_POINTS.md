@@ -24,6 +24,12 @@ Every number here is in `MODEL_PORTFOLIO.md` with its sample size and interval. 
    kickoff went 7–2." *Small samples.*
 8. **"Everything is reproducible."** I rebuilt the football pipeline from scratch and it reproduced all 53 published
    picks exactly. Every metric in my write-up has a script.
+9. **"When the daily job didn't run in November, I replayed those dates instead of guessing."** I rebuilt
+   Nov 1–22 after the fact from box scores and Kalshi's public price history: 160 games, about 26,000 contracts,
+   projections from earlier games only. Kalshi's price beat my projection on every stat (points: 4.9 vs 5.2
+   average miss). My rules require the market's own price to agree before a trade, and they broke even: 71
+   tickets, +0.8%. The model alone would have lost 16% over 198 tickets, winning 92 when it expected 120.
+   *Backtest, not paper trades; see `docs/REPLAY.md`.*
 
 ## Don't say
 
@@ -65,6 +71,15 @@ Every number here is in `MODEL_PORTFOLIO.md` with its sample size and interval. 
 > half ranged from 22 to 599. Kalshi's median was 192, Polymarket US's 129. Across all 79 tickets that's about
 > $48,000 of contracts at the prices I wanted, and my suggested size never exceeded what was offered. So depth
 > wasn't the constraint on that strategy; edge was."
+
+**"What happened with the NBA system after October?"**
+> "The automated job stopped running, so I replayed the missed dates as a backtest. Kalshi's ladders give
+> every contract's bid and ask minute by minute, so I priced each one 15 minutes before tip with projections
+> built only from earlier games. Two findings. First, the market's price was a better forecast than my
+> projection on points, rebounds and assists, the same answer October gave me. Second, the guardrail that
+> requires the market's own fair price to agree did its job: those trades broke even, while the trades the
+> model alone wanted lost about 16%. So the model isn't an edge by itself. What I'd test next is whether it
+> adds anything as a filter on market signals."
 
 **"What would you do differently?"** (if time)
 > "Get a small real-money record on the football early-number rule, so I can measure execution against the

@@ -42,7 +42,7 @@ REPLAY_DIR = config.DATA_DIR / "replay"
 SGO_DIR = REPLAY_DIR / "sgo"
 KALSHI_DIR = REPLAY_DIR / "kalshi"
 DECISION_MIN = 15                     # minutes before tip: the live job's last signal checkpoint
-CANDLE_MINUTES = 90                   # candles fetched from tip - 90m to tip
+CANDLE_MINUTES = 45                   # candles fetched from tip - 45m to tip
 REPLAY_STATS = ("points", "rebounds", "assists")
 HEADERS = {"User-Agent": "cold-start-usage-research/1.0"}
 
@@ -99,13 +99,13 @@ def game_info(ev: dict) -> dict:
 
 # --- Kalshi: settled ladders and their 1-minute candles ------------------------------------
 class _Kalshi:
-    def __init__(self, interval: float = 3.0):
+    def __init__(self, interval: float = 5.0):
         from .kalshi import BASE
         self.base, self.interval, self._last = BASE, interval, 0.0
         self.session = requests.Session()
 
     def get(self, path: str, params: dict) -> dict:
-        delay = 10.0
+        delay = 60.0                                  # a 429 means a penalty window: sit it out
         for _ in range(8):
             gap = time.monotonic() - self._last
             if gap < self.interval:
@@ -120,7 +120,7 @@ class _Kalshi:
             if r.status_code == 429 or r.status_code >= 500:
                 print(f"  kalshi HTTP {r.status_code} on {path}; waiting {delay:.0f}s", flush=True)
                 time.sleep(delay)
-                delay = min(delay * 2, 60)
+                delay = min(delay * 2, 240)
                 continue
             if r.status_code == 404:
                 return {}
