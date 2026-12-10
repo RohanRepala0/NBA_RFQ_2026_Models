@@ -30,7 +30,10 @@ Every number here is in `MODEL_PORTFOLIO.md` with its sample size and interval. 
    4.8 vs 5.1 average miss), and where the model disagreed with Kalshi, the disagreement had **zero
    correlation** (−0.02) with what the player then did. My rules require the market's own price to agree
    before a trade, and they broke even: 124 tickets, +0.4%. The model alone would have lost 12% over 332
-   tickets, winning 158 when it expected 202. *Backtest, not paper trades; see `docs/REPLAY.md`.*
+   tickets, winning 158 when it expected 202. *Backtest, not paper trades; see `docs/REPLAY.md`.* It isn't a
+   reconstruction of the live strategy: with Kalshi as the anchor instead of the sportsbooks, the rules pick
+   different contracts. On October dates with a live record, only 3 of the replay's 35 tickets matched a live
+   one (`docs/REPLAY_OCTOBER.md`).
 
 ## Don't say
 
@@ -42,6 +45,9 @@ Every number here is in `MODEL_PORTFOLIO.md` with its sample size and interval. 
   > to pricing models."
 - **"Automated bets" or "real P&L."** No fills were logged on any venue, so both records are paper or
   backtest. Say "paper-traded" and "backtested".
+- **"The system made +0.4% in November."** The November–December numbers are a replay rebuilt afterwards,
+  with Kalshi's price standing in for the sportsbooks the live job used. Say "in a replay" and lead with the
+  forecast comparison, not the P&L.
 
 ## Likely questions
 

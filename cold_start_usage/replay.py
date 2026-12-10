@@ -104,9 +104,9 @@ class _Kalshi:
         self.base, self.interval, self._last = BASE, interval, 0.0
         self.session = requests.Session()
 
-    def get(self, path: str, params: dict) -> dict:
+    def get(self, path: str, params: dict, tries: int = 8) -> dict:
         delay = 60.0                                  # a 429 means a penalty window: sit it out
-        for _ in range(8):
+        for _ in range(tries):
             gap = time.monotonic() - self._last
             if gap < self.interval:
                 time.sleep(self.interval - gap)
@@ -129,15 +129,9 @@ class _Kalshi:
         raise RuntimeError(f"Kalshi GET {path}: retries exhausted")  # caller logs and moves on
 
     def markets(self, event_ticker: str) -> list[dict]:
-        out, cursor = [], None
-        for _ in range(20):
-            body = self.get("/markets", {"event_ticker": event_ticker, "limit": 1000,
-                                         **({"cursor": cursor} if cursor else {})})
-            out += body.get("markets") or []
-            cursor = body.get("cursor")
-            if not cursor:
-                break
-        return out
+        """One event's markets (GET /events/{ticker} with its markets nested; [] if Kalshi has none)."""
+        body = self.get(f"/events/{event_ticker}", {"with_nested_markets": "true"})
+        return (body.get("event") or {}).get("markets") or body.get("markets") or []
 
     def settled(self, series: str, start: date, end: date) -> dict[str, list[dict]]:
         """event ticker -> its settled markets, for markets closing from `start` to `end` + 1 day
@@ -148,7 +142,8 @@ class _Kalshi:
         cursor = None
         for _ in range(200):
             body = self.get("/markets", {"series_ticker": series, "status": "settled", "min_close_ts": lo,
-                                         "max_close_ts": hi, "limit": 1000, **({"cursor": cursor} if cursor else {})})
+                                         "max_close_ts": hi, "limit": 1000, **({"cursor": cursor} if cursor else {})},
+                            tries=3)
             for m in body.get("markets") or []:
                 out.setdefault(m["event_ticker"], []).append({k: m.get(k) for k in MARKET_KEYS})
             cursor = body.get("cursor")
@@ -197,7 +192,11 @@ def fetch_kalshi(start: date, end: date, out_dir: Path = KALSHI_DIR, sgo_dir: Pa
         series = config.KALSHI_SERIES[stat]
         cache = out_dir / f"_settled_{series}_{start}_{end}.json"
         if not cache.exists():
-            cache.write_text(json.dumps(k.settled(series, start, end)))
+            try:
+                cache.write_text(json.dumps(k.settled(series, start, end)))
+            except RuntimeError as exc:                # the listing is throttled hardest: go game by game
+                print(f"  {series} listing unavailable ({exc}); reading its events one by one", flush=True)
+                continue
         listed.update(json.loads(cache.read_text()))
     print(f"{len(listed)} settled Kalshi events listed", flush=True)
     n = 0
@@ -758,6 +757,9 @@ def report(rows: pd.DataFrame, tickets: pd.DataFrame, acc: pd.DataFrame, solo: p
             "as the injury report would have said by T-15m. Nothing else from the game is read.",
             "- **No sportsbook consensus.** SportsGameOdds overwrites finished games' per-book quotes with "
             "in-game ones; only its own blended close survives, which this project doesn't use.",
+            "- **Not the live strategy.** With Kalshi's own ladder as the anchor, the same rules pick mostly "
+            "different contracts from the ones the live job picked with the sportsbooks. "
+            "`docs/REPLAY_OCTOBER.md` puts the two side by side on dates with a live record.",
             "- **Fills are assumed.** Candles carry prices, not depth: each ticket assumes its size was "
             "available at the top ask. Stakes are at most $25; the live tickets in October found a median of "
             "166 contracts at or under their limit.",

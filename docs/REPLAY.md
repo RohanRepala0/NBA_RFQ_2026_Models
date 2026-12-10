@@ -212,6 +212,7 @@ What the projection would have bought with no market anchor: its own probability
 - **Rebuilt after the fact.** Projections use only box scores from earlier dates; Kalshi prices are the last 1-minute candle at or before tip - 15m; results are Kalshi's settlements (a player who never checked in settles at Kalshi's fair price).
 - **Who played is known.** A rotation player missing from the game's box score is treated as out, as the injury report would have said by T-15m. Nothing else from the game is read.
 - **No sportsbook consensus.** SportsGameOdds overwrites finished games' per-book quotes with in-game ones; only its own blended close survives, which this project doesn't use.
+- **Not the live strategy.** With Kalshi's own ladder as the anchor, the same rules pick mostly different contracts from the ones the live job picked with the sportsbooks. `docs/REPLAY_OCTOBER.md` puts the two side by side on dates with a live record.
 - **Fills are assumed.** Candles carry prices, not depth: each ticket assumes its size was available at the top ask. Stakes are at most $25; the live tickets in October found a median of 166 contracts at or under their limit.
 - **Correlated sample.** Bets on one slate share news and minutes; treat these as a few dozen independent days, not hundreds of independent bets.
 
