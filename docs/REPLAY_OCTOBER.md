@@ -1,8 +1,8 @@
-# NBA replay, Oct 20 to Oct 28: a check against the paper record
+# NBA replay, Oct 20 to Oct 31: a check against the paper record
 
 The same replay run on dates the live job did cover, to see how far a rebuilt-afterwards backtest sits from what was logged before tip. A backtest, kept apart from `bets/`.
 
-**Coverage:** 9 game days, 68 games, 185 players, 9,420 Kalshi contracts (points, rebounds, assists) priced 15 minutes before tip.
+**Coverage:** 12 game days, 88 games, 186 players, 12,291 Kalshi contracts (points, rebounds, assists) priced 15 minutes before tip.
 
 ## 1. Projection accuracy: the model against Kalshi's own price
 
@@ -10,9 +10,9 @@ Each player's Kalshi ladder 15 minutes before tip implies a mean; the model's pr
 
 | Stat | Player-games | Model MAE | Kalshi MAE | Blend MAE (20% model) | Model closer | Model bias | Signal in the disagreement |
 |---|---|---|---|---|---|---|---|
-| Points | 713 | 5.33 | 5.04 | 5.04 | 45% | +0.53 | +0.02 |
-| Rebounds | 681 | 2.14 | 2.11 | 2.11 | 48% | -0.02 | +0.07 |
-| Assists | 594 | 1.65 | 1.54 | 1.55 | 40% | +0.23 | +0.00 |
+| Points | 931 | 5.54 | 5.24 | 5.25 | 45% | +0.53 | +0.00 |
+| Rebounds | 901 | 2.05 | 2.02 | 2.01 | 48% | -0.01 | +0.04 |
+| Assists | 794 | 1.64 | 1.56 | 1.56 | 42% | +0.18 | -0.00 |
 
 *Signal in the disagreement*: the correlation between how far the model sat from Kalshi and how far the player then landed from Kalshi, in the same direction. Zero means the model's disagreement carried no information the price didn't already have.
 
@@ -20,9 +20,9 @@ Every two-sided rung (spread 10c or less, mid 3-97%), as a probability of YES. L
 
 | Forecast | Rungs | Brier | Log loss |
 |---|---|---|---|
-| Kalshi mid | 7,123 | 0.1601 | 0.4874 |
-| Model | 7,123 | 0.1688 | 0.5176 |
-| Blend (20% model) | 7,123 | 0.1607 | 0.4911 |
+| Kalshi mid | 9,436 | 0.1603 | 0.4886 |
+| Model | 9,436 | 0.1690 | 0.5191 |
+| Blend (20% model) | 9,436 | 0.1613 | 0.4940 |
 
 ## 2. The live rules, with Kalshi standing in for the sportsbooks
 
@@ -30,17 +30,17 @@ The live job's rules unchanged (decision.py): the blend must clear the fee-adjus
 
 | Stat | Tickets | Won (expected) | Staked | P&L | Yield | CLV |
 |---|---|---|---|---|---|---|
-| All | 35 | 24 (23.6) | $820 | +$110.42 | +13.5% | -0.9c |
-| assists | 3 | 2 (2.0) | $74.26 | +$23.74 | +32.0% | +0.2c |
-| points | 32 | 22 (21.6) | $745 | +$86.68 | +11.6% | -1.0c |
+| All | 41 | 26 (27.9) | $967 | +$29.56 | +3.1% | -0.7c |
+| assists | 5 | 2 (3.1) | $124 | -$25.86 | -20.9% | +1.1c |
+| points | 36 | 24 (24.8) | $844 | +$55.42 | +6.6% | -0.9c |
 
 | Week | Tickets | Won (expected) | Staked | P&L | Yield | CLV |
 |---|---|---|---|---|---|---|
-| All | 35 | 24 (23.6) | $820 | +$110.42 | +13.5% | -0.9c |
+| All | 41 | 26 (27.9) | $967 | +$29.56 | +3.1% | -0.7c |
 | Oct 19-25 | 23 | 15 (15.3) | $546 | +$56.05 | +10.3% | -1.0c |
-| Oct 26-Nov 1 | 12 | 9 (8.4) | $274 | +$54.37 | +19.9% | -0.6c |
+| Oct 26-Nov 1 | 18 | 11 (12.7) | $421 | -$26.49 | -6.3% | -0.2c |
 
-95% interval for the yield, resampling whole game days: -1% to +29%.
+95% interval for the yield, resampling whole game days: -17% to +20%.
 
 | Date | Game | Contract | Ask | Contracts | Stake | Model | Kalshi | Result | P&L |
 |---|---|---|---|---|---|---|---|---|---|
@@ -79,6 +79,12 @@ The live job's rules unchanged (decision.py): the blend must clear the fee-adjus
 | 2026-10-28 | SAS @ UTA | Darryn Peterson 10+ YES | 71c | 34 | $24.64 | 11.7 | 14.6 | won | +$9.36 |
 | 2026-10-28 | OKC @ DAL | Jared McCain 15+ YES | 59c | 41 | $24.89 | 10.4 | 17.2 | lost | -$24.89 |
 | 2026-10-28 | OKC @ DAL | Kyrie Irving 25+ NO | 69c | 35 | $24.68 | 16.9 | 20.4 | won | +$10.32 |
+| 2026-10-30 | CHA @ WAS | Grayson Allen 10+ YES | 76c | 32 | $24.73 | 16.2 | 14.8 | lost | -$24.73 |
+| 2026-10-30 | CHI @ BOS | Matas Buzelis 10+ YES | 73c | 33 | $24.55 | 16.3 | 14.0 | won | +$8.45 |
+| 2026-10-30 | CHI @ BOS | Norman Powell 15+ YES | 70c | 34 | $24.30 | 22.9 | 19.2 | won | +$9.70 |
+| 2026-10-30 | IND @ MIA | Aaron Nesmith 10+ YES | 69c | 35 | $24.68 | 13.1 | 13.8 | lost | -$24.68 |
+| 2026-10-30 | IND @ MIA | Giannis Antetokounmpo 6+ AST NO | 41c | 58 | $24.77 | 4.8 | 6.1 | lost | -$24.77 |
+| 2026-10-31 | ATL @ NOP | Jeremiah Fears 6+ AST NO | 62c | 39 | $24.83 | 4.0 | 4.7 | lost | -$24.83 |
 
 ## 3. The model alone against Kalshi's asks
 
@@ -86,26 +92,26 @@ What the projection would have bought with no market anchor: its own probability
 
 | Stat | Tickets | Won (expected) | Staked | P&L | Yield | CLV |
 |---|---|---|---|---|---|---|
-| All | 89 | 33 (46.1) | $1,350 | -$65.74 | -4.9% | -1.7c |
-| assists | 23 | 10 (10.5) | $229 | +$26.56 | +11.6% | -1.8c |
-| points | 42 | 15 (23.7) | $697 | -$109.10 | -15.7% | -1.6c |
-| rebounds | 24 | 8 (11.9) | $423 | +$16.80 | +4.0% | -1.8c |
+| All | 117 | 45 (62.4) | $1,799 | -$132.40 | -7.4% | -1.7c |
+| assists | 28 | 11 (13.1) | $256 | +$2.06 | +0.8% | -1.9c |
+| points | 59 | 25 (34.4) | $1,020 | -$109.08 | -10.7% | -1.4c |
+| rebounds | 30 | 9 (14.9) | $523 | -$25.38 | -4.8% | -2.0c |
 
 | Model edge | Tickets | Won (expected) | Staked | P&L | Yield | CLV |
 |---|---|---|---|---|---|---|
-| All | 89 | 33 (46.1) | $1,350 | -$65.74 | -4.9% | -1.7c |
-| 4-6pp | 1 | 1 (0.4) | $0.34 | +$0.66 | +194.1% | +0.0c |
+| All | 117 | 45 (62.4) | $1,799 | -$132.40 | -7.4% | -1.7c |
+| 4-6pp | 3 | 2 (1.1) | $0.92 | +$1.08 | +117.4% | -1.3c |
 | 6-9pp | 10 | 3 (3.5) | $27.35 | -$23.35 | -85.4% | -1.5c |
-| 9-12pp | 29 | 10 (14.4) | $328 | +$2.75 | +0.8% | -2.0c |
-| 12-15pp | 49 | 19 (27.8) | $994 | -$45.80 | -4.6% | -1.6c |
+| 9-12pp | 39 | 14 (19.9) | $405 | +$31.61 | +7.8% | -2.1c |
+| 12-15pp | 65 | 26 (37.9) | $1,366 | -$141.74 | -10.4% | -1.5c |
 
 | Week | Tickets | Won (expected) | Staked | P&L | Yield | CLV |
 |---|---|---|---|---|---|---|
-| All | 89 | 33 (46.1) | $1,350 | -$65.74 | -4.9% | -1.7c |
+| All | 117 | 45 (62.4) | $1,799 | -$132.40 | -7.4% | -1.7c |
 | Oct 19-25 | 59 | 25 (28.5) | $900 | +$183.17 | +20.4% | -1.6c |
-| Oct 26-Nov 1 | 30 | 8 (17.6) | $450 | -$248.91 | -55.3% | -1.8c |
+| Oct 26-Nov 1 | 58 | 20 (33.9) | $900 | -$315.57 | -35.1% | -1.7c |
 
-95% interval for the yield, resampling whole game days: -42% to +37%.
+95% interval for the yield, resampling whole game days: -36% to +25%.
 
 ## Check against the live paper record
 
@@ -113,11 +119,11 @@ These dates have a real paper record in `bets/ledger.csv`, logged before tip wit
 
 | | Tickets | Won (expected) | Staked | P&L | Yield |
 |---|---|---|---|---|---|
-| Live paper record | 55 | 23 (31.1) | $1,028 | -$263.80 | -25.7% |
-| Replay, live rules on Kalshi | 35 | 24 (23.6) | $820 | +$110.42 | +13.5% |
-| Replay, model alone | 89 | 33 (46.1) | $1,350 | -$65.74 | -4.9% |
+| Live paper record | 79 | 35 (45.2) | $1,419 | -$362.44 | -25.5% |
+| Replay, live rules on Kalshi | 41 | 26 (27.9) | $967 | +$29.56 | +3.1% |
+| Replay, model alone | 117 | 45 (62.4) | $1,799 | -$132.40 | -7.4% |
 
-3 of the replay's 35 live-rule tickets are contracts the live job also ticketed (same contract and side; 55 live contracts in all).
+3 of the replay's 41 live-rule tickets are contracts the live job also ticketed (same contract and side; 79 live contracts in all).
 
 ## Method and limits
 
@@ -128,4 +134,4 @@ These dates have a real paper record in `bets/ledger.csv`, logged before tip wit
 - **Fills are assumed.** Candles carry prices, not depth: each ticket assumes its size was available at the top ask. Stakes are at most $25; the live tickets in October found a median of 166 contracts at or under their limit.
 - **Correlated sample.** Bets on one slate share news and minutes; treat these as a few dozen independent days, not hundreds of independent bets.
 
-Reproduce: `python -m cold_start_usage.cli replay --start 2026-10-20 --end 2026-10-28`. Tickets, decision rows and the accuracy table are written under `data/replay/` (git-ignored).
+Reproduce: `python -m cold_start_usage.cli replay --start 2026-10-20 --end 2026-10-31`. Tickets, decision rows and the accuracy table are written under `data/replay/` (git-ignored).

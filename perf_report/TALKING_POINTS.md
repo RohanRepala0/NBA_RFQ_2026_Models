@@ -32,7 +32,7 @@ Every number here is in `MODEL_PORTFOLIO.md` with its sample size and interval. 
    before a trade, and they broke even: 124 tickets, +0.4%. The model alone would have lost 12% over 332
    tickets, winning 158 when it expected 202. *Backtest, not paper trades; see `docs/REPLAY.md`.* It isn't a
    reconstruction of the live strategy: with Kalshi as the anchor instead of the sportsbooks, the rules pick
-   different contracts. On October dates with a live record, only 3 of the replay's 35 tickets matched a live
+   different contracts. On October dates with a live record, only 3 of the replay's 41 tickets matched a live
    one (`docs/REPLAY_OCTOBER.md`).
 
 ## Don't say
