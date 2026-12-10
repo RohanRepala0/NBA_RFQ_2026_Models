@@ -22,3 +22,6 @@ __pycache__/
 
 # roster pages read by `cli roster`
 data/rosters/
+
+# replays of past dates (cli replay)
+data/replay/

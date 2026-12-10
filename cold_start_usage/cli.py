@@ -1,6 +1,6 @@
 """Command line: usage | books | snapshot | project | signals | watchlist | grade | report | fit |
 catalog | board | kalshi | venues | tickets | fill | journal | roster | boxscores | evaluate | shifts |
-persistence | daily | dashboard | history | backtest.
+persistence | daily | dashboard | history | backtest | replay.
 
     python -m cold_start_usage.cli snapshot --date 2026-10-21
     python -m cold_start_usage.cli project --date 2026-10-21 --scenario MIA=full_strength --scenario TOR=kawhi_out
@@ -851,6 +851,15 @@ def cmd_daily(args, storage, now_fn) -> int:
                      settle=(lambda *a: 0) if simulated else None)
 
 
+def cmd_replay(args, storage, now_fn) -> int:
+    """Backtest the model on past dates the live job missed (docs/REPLAY.md): box scores from
+    SportsGameOdds, Kalshi's settled ladders and price history. Its own DB under data/replay/;
+    never the decision log or bets/."""
+    from .replay import replay
+    print(replay(args.start, args.end, fetch=not args.no_fetch, rerun=not args.report_only, docs=args.docs))
+    return 0
+
+
 def cmd_dashboard(args, storage, now_fn) -> int:
     """Write the Prop Desk dashboard's row files (no API calls)."""
     from .dashboard import export
@@ -866,7 +875,7 @@ COMMANDS = {"usage": cmd_usage, "books": cmd_books, "snapshot": cmd_snapshot, "p
             "journal": cmd_journal, "roster": cmd_roster, "boxscores": cmd_boxscores,
             "evaluate": cmd_evaluate, "dashboard": cmd_dashboard, "shifts": cmd_shifts,
             "persistence": cmd_persistence, "daily": cmd_daily,
-            "backtest": cmd_backtest}
+            "backtest": cmd_backtest, "replay": cmd_replay}
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -975,6 +984,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--docs", action="store_true", help="Also write docs/BACKTEST.md")
     p.add_argument("--reveal-holdout", action="store_true",
                    help="Also score the holdout (April on). Do this once, after strategies and parameters are frozen")
+    p = sub.add_parser("replay", help="Backtest the model on past dates (SportsGameOdds box scores, Kalshi "
+                                      "price history); never touches bets/")
+    p.add_argument("--start", type=_parse_date, required=True)
+    p.add_argument("--end", type=_parse_date, required=True)
+    p.add_argument("--no-fetch", action="store_true", help="Use what's already under data/replay/")
+    p.add_argument("--report-only", action="store_true", help="Re-render the report from the last run")
+    p.add_argument("--docs", action="store_true", help="Also write docs/REPLAY.md")
     p = sub.add_parser("fit", help="Fit eff_per_usg_point and spacing_coef from team-changers")
     p.add_argument("--input", required=True, help="CSV of player-season pairs (see cold_start_usage/fit.py)")
     p.add_argument("--teams-old", help="Team shooting table for the earlier season")
@@ -996,7 +1012,7 @@ def main(argv: list[str] | None = None) -> int:
         now_fn = lambda: fixed  # noqa: E731
     else:
         now_fn = utcnow
-    if args.command in ("history", "backtest"):     # the research cache: don't hold the decision log open
+    if args.command in ("history", "backtest", "replay"):     # the research cache: don't hold the decision log open
         return COMMANDS[args.command](args, None, now_fn)
     with Storage(args.db) as storage:
         try:
