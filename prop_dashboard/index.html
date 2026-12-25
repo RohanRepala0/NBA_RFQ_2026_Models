@@ -29,9 +29,11 @@ h3{font:600 18px/1.2 "Barlow Semi Condensed",Inter,sans-serif;margin:0}
 .chip.off{color:var(--under);border-color:#6a3a35}
 .plan summary{cursor:pointer;list-style:none}
 .plan summary::-webkit-details-marker{display:none}
-.plan[open] ul{position:absolute;z-index:5;margin:6px 0 0;padding:10px 14px;list-style:none;background:var(--raise);border:1px solid var(--line);border-radius:10px;min-width:260px;max-width:calc(100vw - 32px)}
+.plan[open] ul{position:absolute;z-index:5;margin:6px 0 0;padding:10px 14px;list-style:none;background:var(--raise);border:1px solid var(--line);border-radius:10px;min-width:min(380px, calc(100vw - 32px));max-width:calc(100vw - 32px)}
 .plan{position:relative}
 .plan li{display:flex;justify-content:space-between;gap:16px;font-size:14px;padding:4px 0;border-bottom:1px solid var(--line)}
+.plan li>span:first-child{flex:0 0 auto}
+.plan li>span:last-child{text-align:right;min-width:0}
 .plan li:last-child{border:0}
 .notice{margin:10px 0 0;padding:12px 14px;border:1px solid #5b4b22;background:#1b1810;border-radius:10px;font-size:15px}
 .notice.info{border-color:var(--line);background:var(--panel)}
@@ -149,23 +151,22 @@ footer p{margin:0}
 <script id="snapshot" type="application/json">
 {
   "schema": 1,
-  "source": "Unjuiced MCP",
+  "source": null,
+  "source_detail": null,
   "connected": false,
   "tools_run_at": null,
   "as_of": null,
   "slate_date": null,
-  "notices": [
-    {"level": "block", "text": "Unjuiced isn't connected to the Claude session that built this page, so no tools ran and nothing is loaded. Connect it in your Claude connector settings, then ask Claude to refresh.", "link": {"href": "https://claude.ai/customize/connectors", "text": "Open connector settings"}}
-  ],
-  "plan": {"status": "not_loaded", "name": null, "note": "account_capabilities has not run.", "tools": []},
+  "notices": [{"level": "block", "text": "No data is loaded in this copy of the page. Ask Claude to load the slate."}],
+  "plan": {"status": "not_loaded", "label": "Sources", "name": null, "note": "No sources have been read.", "tools": []},
   "games": [],
-  "props": {"status": "not_loaded", "as_of": null, "note": "events and hit_rates have not run.", "rows": []},
+  "props": {"status": "not_loaded", "as_of": null, "note": "The slate has not been read.", "rows": []},
   "focus": {"player": "Austin Reaves", "market": "Assists", "id": null, "status": "not_loaded", "note": "Not loaded yet."},
   "details": {},
   "views": {
-    "positive_ev": {"status": "not_loaded", "as_of": null, "note": "positive_ev has not run.", "rows": []},
-    "arbitrage": {"status": "not_loaded", "as_of": null, "note": "arbitrage has not run.", "rows": []},
-    "middles": {"status": "not_loaded", "as_of": null, "note": "middles has not run.", "rows": []}
+    "positive_ev": {"status": "not_loaded", "as_of": null, "rows": []},
+    "arbitrage": {"status": "not_loaded", "as_of": null, "rows": []},
+    "middles": {"status": "not_loaded", "as_of": null, "rows": []}
   }
 }
 </script>
@@ -192,7 +193,7 @@ const PROPS = Object.fromEntries(S.props.rows.map(r => [r.id, r]));
 
 /* ---------- formatting ---------- */
 const isNum = v => typeof v === 'number' && isFinite(v);
-const NA = html`<span className="na" title="Not returned by Unjuiced">—</span>`;
+const NA = html`<span className="na" title="Not returned by the source">—</span>`;
 const fp = p => isNum(p) ? (p > 0 ? '+' + p : String(p)) : NA;
 const fn = v => isNum(v) ? String(v) : NA;
 const ft = v => v == null || v === '' ? NA : String(v);
@@ -222,8 +223,8 @@ const barPath = (x, y, w, h, r) => { r = Math.max(0, Math.min(r, h, w / 2)); ret
 const STATUS = {
   not_loaded: ['Not loaded', 'This tool has not run for this snapshot.'],
   empty: ['No data returned', 'The tool ran and returned nothing here.'],
-  plan_limited: ['Not on your plan', 'Your Unjuiced plan does not include this.'],
-  unavailable: ['Unavailable', 'Unjuiced did not offer this.'],
+  plan_limited: ['Not on your plan', 'Your plan does not include this.'],
+  unavailable: ['Unavailable', 'The source did not offer this.'],
   error: ['Tool error', 'The tool call failed.']
 };
 const statusLabel = s => s === 'ok' ? 'Available' : (STATUS[s] || ['Unknown'])[0];
@@ -277,13 +278,13 @@ const sub = r => [r.team, gameLabel(r.game_id) || vs(r)].filter(Boolean).join(' 
 function Plan() {
   const p = S.plan || {status: 'not_loaded', tools: []};
   const name = p.status === 'ok' ? (p.name || 'Plan name not returned') : statusLabel(p.status);
-  return html`<details className="plan"><summary className="chip">Plan: ${name}</summary>
+  return html`<details className="plan"><summary className="chip">${p.label || 'Plan'}: ${name}</summary>
     <ul>${(p.tools || []).length ? p.tools.map(t => html`<li key=${t.name}><span>${t.name}</span><span className=${t.status === 'ok' ? 'best' : 'na'}>${statusLabel(t.status)}${t.note ? ' · ' + t.note : ''}</span></li>`)
-      : html`<li><span>${p.note || 'account_capabilities has not run.'}</span></li>`}</ul></details>`;
+      : html`<li><span>${p.note || 'No sources have been read.'}</span></li>`}</ul></details>`;
 }
 function Header() {
   return html`<div className="meta">
-      <span className=${'chip ' + (S.connected ? 'ok' : 'off')}>Unjuiced ${S.connected ? 'connected' : 'not connected'}</span>
+      <span className=${'chip ' + (S.connected ? 'ok' : 'off')}>${S.connected ? (S.source || 'Data loaded') : 'No data loaded'}</span>
       <span className="chip">${S.as_of ? 'Snapshot ' + when(S.as_of) : 'No snapshot time'}</span>
       <span className="chip">${S.slate_date ? 'Slate ' + fmtDay(S.slate_date) + ' · ' + S.games.length + ' games' : 'No slate loaded'}</span>
       <${Plan}/>
@@ -384,11 +385,11 @@ function PropsView({q, setQ, side, setSide, sort, setSort, open, isPicked, toggl
     <${Controls} q=${q} setQ=${setQ} side=${side} setSide=${setSide} sort=${sort} setSort=${setSort} counts=${counts}/>
     <${Focus} open=${open}/>
     <${Note} s=${S.props}/>
-    ${S.props.status === 'ok' && !all.length ? html`<p className="status empty"><strong>No props returned</strong><span>hit_rates returned no overs or unders for this date.</span></p>` : null}
+    ${S.props.status === 'ok' && !all.length ? html`<p className="status empty"><strong>No props returned</strong><span>${S.props.note || 'No overs or unders cleared the filters on this slate.'}</span></p>` : null}
     ${all.length && !rows.length ? html`<p className="status empty"><strong>No props match</strong><span>Clear the search or switch sides.</span></p>` : null}
     ${rows.length ? (wide ? html`<${PropTable} rows=${rows} sort=${sort} setSort=${setSort} open=${open} isPicked=${isPicked} toggle=${toggle}/>`
                           : html`<${PropCards} rows=${rows} open=${open} isPicked=${isPicked} toggle=${toggle}/>`) : null}
-    <p className="legend-line">L5, L10 and L20 are the shares of the player's last 5, 10 and 20 games that cleared this side of the line, as hit_rates returned them. — means Unjuiced did not return the value. <${AsOf} v=${S.props.as_of}/></p>`;
+    <p className="legend-line">L5, L10 and L20 are the shares of the player's last 5, 10 and 20 games played that cleared this side of the line. ${S.props.method || ''} — means the source did not return the value. <${AsOf} v=${S.props.as_of}/></p>`;
 }
 
 /* ---------- detail ---------- */
@@ -471,22 +472,23 @@ function Books({row, b}) {
   const best = sorted.find(x => isNum(x.price));
   return html`
     ${sorted.length ? html`<div className="scroll"><table>
-      <thead><tr><th>Book</th><th>Side</th><th className="num">Line</th><th className="num">Price</th><th></th></tr></thead>
-      <tbody>${sorted.map((x, i) => html`<tr key=${i}><td>${ft(x.book)}</td><td><span className=${'side ' + x.side}>${sideName(x.side)}</span></td><td className="num">${fn(x.line)}</td><td className="num"><b>${fp(x.price)}</b></td>
+      <thead><tr><th>Book</th><th>Side</th><th className="num">Line</th><th className="num">Price</th><th className="num">Updated</th><th></th></tr></thead>
+      <tbody>${sorted.map((x, i) => html`<tr key=${i}><td>${ft(x.book)}</td><td><span className=${'side ' + x.side}>${sideName(x.side)}</span></td><td className="num">${fn(x.line)}</td><td className="num"><b>${fp(x.price)}</b></td><td className="num">${age(x.age_min)}</td>
         <td>${x === best ? html`<span className="best">Best price</span>` : null}${x.book === row.book ? html` <span className="mine">This prop</span>` : null}</td></tr>`)}</tbody>
-    </table></div>` : html`<p className="status empty"><strong>No book posts this exact line</strong><span>No ${sideName(row.side).toLowerCase()} ${row.line} for this game came back from odds_lookup.</span></p>`}
+    </table></div>` : html`<p className="status empty"><strong>No book posts this exact line</strong><span>No ${sideName(row.side).toLowerCase()} ${row.line} for this game in the saved quotes.</span></p>`}
     ${other.length ? html`<details className="tbl"><summary>Other lines and sides (${other.length}): not compared</summary><div className="scroll"><table>
       <thead><tr><th>Book</th><th>Side</th><th className="num">Line</th><th className="num">Price</th></tr></thead>
       <tbody>${other.map((x, i) => html`<tr key=${i}><td>${ft(x.book)}</td><td>${sideName(x.side) || NA}</td><td className="num">${fn(x.line)}</td><td className="num">${fp(x.price)}</td></tr>`)}</tbody>
     </table></div></details>` : null}
-    <p className="legend-line">Only the same game, side and line are compared. <${AsOf} v=${b.as_of}/></p>`;
+    ${b.fair ? html`<p className="legend-line">No-vig fair price at this line from ${b.fair.books} sportsbooks: <b>${fp(b.fair.price)}</b>.</p>` : null}
+    <p className="legend-line">Only the same game, side and line are compared. Kalshi and Polymarket US prices include the taker fee. <${AsOf} v=${b.as_of}/></p>`;
 }
 
 function Matchup({m}) {
   if (!m || m.status !== 'ok') return html`<${Note} s=${m}/>`;
   if (!(m.items || []).length) return html`<p className="status empty"><strong>No matchup items returned</strong></p>`;
   return html`<div className="kv">${m.items.map((x, i) => html`<${React.Fragment} key=${i}><div>${ft(x.label)}</div><div className="v">${ft(x.value)}</div>${x.note ? html`<div className="n">${x.note}</div>` : null}<//>`)}</div>
-    <p className="legend-line"><${AsOf} v=${m.as_of}/></p>`;
+    <p className="legend-line">${m.note ? m.note + ' ' : ''}${m.as_of || !m.note ? html`<${AsOf} v=${m.as_of}/>` : null}</p>`;
 }
 
 function Section({title, as, children}) {
@@ -517,31 +519,34 @@ function Detail({row, close, picked, toggle}) {
     <${Section} title="Books at this line">${d ? html`<${Books} row=${row} b=${d.books}/>` : html`<${Note} s=${missing}/>`}<//>
     <${Section} title="Matchup">${d ? html`<${Matchup} m=${d.matchup}/>` : html`<${Note} s=${missing}/>`}<//>
     <${Section} title="Line history" as=${d?.history?.as_of ? 'As of ' + when(d.history.as_of) : ''}>
-      ${!d ? html`<${Note} s=${missing}/>` : d.history?.status === 'ok' ? html`<${HistoryChart} h=${d.history}/>` : html`<${Note} s=${d.history}/>`}<//>
+      ${!d ? html`<${Note} s=${missing}/>` : d.history?.status === 'ok' ? html`<${HistoryChart} h=${d.history}/>` : html`<${Note} s=${d.history}/>`}
+      ${S.history_note ? html`<p className="legend-line">${d?.history?.book ? d.history.book + ', ' + sideName(row.side).toLowerCase() + '. ' : ''}${S.history_note}</p>` : null}<//>
   </aside>`;
 }
 
 /* ---------- other views ---------- */
-const legText = l => [l.book, sideName(l.side), isNum(l.line) ? l.line : null, isNum(l.price) ? (l.price > 0 ? '+' + l.price : l.price) : 'price not returned'].filter(x => x != null && x !== '').join(' · ');
+const legText = l => [l.book, sideName(l.side), isNum(l.line) ? l.line : null, isNum(l.price) ? (l.price > 0 ? '+' + l.price : l.price) : 'price not returned', isNum(l.age_min) ? ageText(l.age_min) : null].filter(x => x != null && x !== '').join(' · ');
+const ageText = m => m < 1 ? 'just now' : m < 60 ? Math.round(m) + ' min ago' : (m / 60).toFixed(1) + ' h ago';
+const age = m => isNum(m) ? ageText(m) : NA;
 const VIEWS = {
-  ev: {key: 'positive_ev', title: 'Positive EV', blurb: 'Props that positive_ev flagged, with the fair price and EV it returned.',
+  ev: {key: 'positive_ev', title: 'Positive EV', blurb: 'Prices above their fair value.',
     cols: ['Player', 'Game', 'Market', 'Side', 'Line', 'Book', 'Price', 'Fair', 'EV'],
     cells: r => [ft(r.player), ft(gameLabel(r.game_id)), ft(r.market), html`<span className=${'side ' + r.side}>${sideName(r.side) || NA}</span>`, fn(r.line), ft(r.book), fp(r.price), fp(r.fair_price), pct(r.ev_pct)], pick: true},
-  arbitrage: {key: 'arbitrage', title: 'Arbitrage', blurb: 'Opposite sides at different books, as arbitrage returned them. Every leg must still be live at that price.',
+  arbitrage: {key: 'arbitrage', title: 'Arbitrage', blurb: 'Opposite sides at different books. Every leg must still be live at that price.',
     cols: ['Game', 'Player', 'Market', 'Legs', 'Return'],
     cells: r => [ft(gameLabel(r.game_id)), ft(r.player), ft(r.market), html`<span className="legs">${(r.legs || []).map((l, i) => html`<span key=${i}>${legText(l)}</span>`)}</span>`, pct(r.profit_pct)]},
-  middles: {key: 'middles', title: 'Middles', blurb: 'Different lines at different books where both sides can win, as middles returned them.',
-    cols: ['Game', 'Player', 'Market', 'Legs', 'Window'],
-    cells: r => [ft(gameLabel(r.game_id)), ft(r.player), ft(r.market), html`<span className="legs">${(r.legs || []).map((l, i) => html`<span key=${i}>${legText(l)}</span>`)}</span>`, isNum(r.gap) ? r.gap + ' pts' : NA]}
+  middles: {key: 'middles', title: 'Middles', blurb: 'Different lines at different books where both sides can win.',
+    cols: ['Game', 'Player', 'Market', 'Legs', 'Window', 'One side wins', 'Both win'],
+    cells: r => [ft(gameLabel(r.game_id)), ft(r.player), ft(r.market), html`<span className="legs">${(r.legs || []).map((l, i) => html`<span key=${i}>${legText(l)}</span>`)}</span>`, isNum(r.gap) ? r.gap : NA, pct(r.one_side_pct), pct(r.both_pct)]}
 };
 
 function ListView({k, isPicked, toggle}) {
   const v = VIEWS[k], data = S.views[v.key] || {status: 'not_loaded', rows: []};
   const rows = data.rows || [];
   return html`<div className="sech"><h2>${v.title}</h2><${AsOf} v=${data.as_of}/></div>
-    <p className="legend-line">${v.blurb} — means Unjuiced did not return the value.</p>
+    <p className="legend-line">${data.blurb || v.blurb} — means the source did not return the value.</p>
     <${Note} s=${data}/>
-    ${data.status === 'ok' && !rows.length ? html`<p className="status empty"><strong>Nothing returned</strong><span>${v.key} found nothing on this slate.</span></p>` : null}
+    ${data.status === 'ok' && !rows.length ? html`<p className="status empty"><strong>Nothing returned</strong><span>Nothing on this slate cleared the filters.</span></p>` : null}
     ${rows.length ? html`<div className="scroll"><table className="stack">
       <thead><tr>${v.cols.map(c => html`<th key=${c}>${c}</th>`)}${v.pick ? html`<th><span className="sr">Save</span></th>` : null}</tr></thead>
       <tbody>${rows.map((r, i) => html`<tr key=${r.id || i}>${v.cells(r).map((c, j) => html`<td key=${j} data-l=${v.cols[j]}>${c}</td>`)}
@@ -622,8 +627,8 @@ function App({init}) {
     </main>
     ${open ? html`<${Detail} row=${open} close=${() => setOpenId(null)} picked=${isPicked(open)} toggle=${() => toggle(open)}/>` : null}
     <footer>
-      <p>Every number on this page comes from the Unjuiced tools Claude ran. ${S.tools_run_at ? 'Tools last ran ' + when(S.tools_run_at) + '.' : 'No Unjuiced tools have run yet.'} This page stores no keys or logins.</p>
-      <p>To refresh, ask Claude to rerun the tools. Only the data changes; the layout stays the same. Nothing here is advice. Confirm every price at the sportsbook.</p>
+      <p>Every number on this page comes from ${S.source_detail || 'the data block in this page'}. ${S.tools_run_at ? 'Data read ' + when(S.tools_run_at) + '.' : 'Nothing has been read yet.'} This page stores no keys or logins.</p>
+      <p>To refresh, ask Claude to read the data again. Only the data changes; the layout stays the same. Nothing here is advice. Confirm every price at the sportsbook.</p>
     </footer>`;
 }
 

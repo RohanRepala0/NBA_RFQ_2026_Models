@@ -1,6 +1,6 @@
 """Command line: usage | books | snapshot | project | signals | watchlist | grade | report | fit |
 catalog | board | kalshi | venues | tickets | fill | journal | roster | boxscores | evaluate | shifts |
-persistence | daily | dashboard | history | backtest | replay.
+persistence | daily | dashboard | history | backtest | replay | propdash.
 
     python -m cold_start_usage.cli snapshot --date 2026-10-21
     python -m cold_start_usage.cli project --date 2026-10-21 --scenario MIA=full_strength --scenario TOR=kawhi_out
@@ -862,6 +862,22 @@ def cmd_replay(args, storage, now_fn) -> int:
     return 0
 
 
+def cmd_propdash(args, storage, now_fn) -> int:
+    """Prop research page: one SportsGameOdds slate call, Kalshi and Polymarket US public reads,
+    hit rates from cached box scores, positive EV, arbitrage and middles; writes
+    data/propdash/index.html. Research only."""
+    from .propdash import PAGE, run
+    d = args.date or et_date(now_fn())
+    snap = run(d, fetch=not args.no_fetch)
+    v = snap["views"]
+    print(f"{d}: {len(snap['games'])} games, {len(snap['props']['rows'])} props, "
+          f"{len(v['positive_ev']['rows'])} positive EV, {len(v['arbitrage']['rows'])} arbitrage, "
+          f"{len(v['middles']['rows'])} middles -> {PAGE}")
+    for n in snap["notices"]:
+        print("note:", n["text"])
+    return 0
+
+
 def cmd_dashboard(args, storage, now_fn) -> int:
     """Write the Prop Desk dashboard's row files (no API calls)."""
     from .dashboard import export
@@ -877,7 +893,7 @@ COMMANDS = {"usage": cmd_usage, "books": cmd_books, "snapshot": cmd_snapshot, "p
             "journal": cmd_journal, "roster": cmd_roster, "boxscores": cmd_boxscores,
             "evaluate": cmd_evaluate, "dashboard": cmd_dashboard, "shifts": cmd_shifts,
             "persistence": cmd_persistence, "daily": cmd_daily,
-            "backtest": cmd_backtest, "replay": cmd_replay}
+            "backtest": cmd_backtest, "replay": cmd_replay, "propdash": cmd_propdash}
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -994,6 +1010,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--report-only", action="store_true", help="Re-render the report from the last run")
     p.add_argument("--docs", action="store_true", help="Also write docs/REPLAY.md (docs/REPLAY_<NAME>.md with --name)")
     p.add_argument("--name", help="Keep this run apart: data/replay/<name>/ and REPLAY_<NAME>.md")
+    p = sub.add_parser("propdash", help="Prop research page from our own reads (one SportsGameOdds call, "
+                                        "free venue reads); research only")
+    p.add_argument("--date", type=_parse_date, help="Slate date, US Eastern (default: today)")
+    p.add_argument("--no-fetch", action="store_true", help="Rebuild from the last saved snapshot, no API calls")
     p = sub.add_parser("fit", help="Fit eff_per_usg_point and spacing_coef from team-changers")
     p.add_argument("--input", required=True, help="CSV of player-season pairs (see cold_start_usage/fit.py)")
     p.add_argument("--teams-old", help="Team shooting table for the earlier season")
@@ -1015,7 +1035,7 @@ def main(argv: list[str] | None = None) -> int:
         now_fn = lambda: fixed  # noqa: E731
     else:
         now_fn = utcnow
-    if args.command in ("history", "backtest", "replay"):     # the research cache: don't hold the decision log open
+    if args.command in ("history", "backtest", "replay", "propdash"):     # the research cache: don't hold the decision log open
         return COMMANDS[args.command](args, None, now_fn)
     with Storage(args.db) as storage:
         try:

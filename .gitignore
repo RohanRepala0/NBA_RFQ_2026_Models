@@ -25,3 +25,6 @@ data/rosters/
 
 # replays of past dates (cli replay)
 data/replay/
+
+# prop research page data and snapshots (cli propdash)
+data/propdash/

@@ -25,6 +25,17 @@ python -m pytest -q                      # 181 offline tests
 
 `python -m cold_start_usage.cli replay --start 2026-11-01 --end 2026-12-09 --docs` rebuilds dates the live job didn't run, after the fact. It takes box scores from SportsGameOdds (about one object per game) and Kalshi's settled ladders with their 1-minute price history (public, no key). It projects each game from earlier box scores only and prices every points, rebounds and assists rung 15 minutes before tip. The result is [`docs/REPLAY.md`](docs/REPLAY.md). It is a backtest: it never writes to `bets/`, and the sportsbooks' pre-game lines can't be rebuilt, so Kalshi's own ladder stands in for them.
 
+## Prop research page
+
+`python -m cold_start_usage.cli propdash` loads today's slate into [`prop_dashboard/index.html`](prop_dashboard/index.html). The filled copy goes to `data/propdash/index.html`, which is git-ignored. Each run makes one SportsGameOdds call (about one object per game) plus free public reads of Kalshi and Polymarket US. It then shows:
+
+- L5, L10 and L20 hit rates at each player's main sportsbook line, from cached box scores. Run `cli replay` first so those are current.
+- Every book at the same game, side and line, with Kalshi and Polymarket US prices including the taker fee.
+- Positive EV against the no-vig price of the other sportsbooks at that line.
+- Arbitrage and middles across books, using legs updated in the last hour and priced from -400 to +400.
+
+Every run appends a snapshot under `data/propdash/snapshots/`, and line history is built from those. `--no-fetch` rebuilds from the last snapshot without any API call. Court AI matchup facts, when saved to `data/propdash/matchup_<date>.json`, appear in the detail panel; Court AI prices never do. This is research only: nothing here places an order, and every price needs confirming at the book.
+
 ## Opening Night plan: cron goes live before Tue 10/20
 
 The job is installed on a local machine **before Opening Night (Tuesday, October 20, 2026; first tip 3:00 PM ET)**, so the first snapshot history starts with the first tip of the season. It runs every 5 minutes:
