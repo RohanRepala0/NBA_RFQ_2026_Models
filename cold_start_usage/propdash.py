@@ -495,7 +495,9 @@ def build(d: date, events: list[dict], ts: datetime, venue_q: pd.DataFrame, logs
                   "method": (f"Main sportsbook line per player and market; up to {TOP_N} overs and {TOP_N} unders "
                              f"ranked by L10, then L20 and L5, with at least {MIN_GAMES} games played and a best "
                              f"price of {PRICE_FLOOR} or better. Price is the best price at that line; Kalshi and "
-                             f"Polymarket US prices include the taker fee."),
+                             f"Polymarket US prices include the taker fee. In a replay of Nov 1 to Dec 8 against Kalshi prices, "
+                             f"the top 10 by this ranking won 53% when Kalshi said 59% and lost 13.7% after fees: hit "
+                             f"rates are already in the price. Use this list to look things up, not as picks."),
                   "note": None if props else "No props cleared the filters on this slate."},
         "focus": {"player": fname, "market": MARKETS[fstat], "id": focus_id,
                   "status": "ok" if focus_id else "empty", "note": focus_note},

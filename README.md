@@ -34,7 +34,7 @@ python -m pytest -q                      # 181 offline tests
 - Positive EV against the no-vig price of the other sportsbooks at that line.
 - Arbitrage and middles across books, using legs updated in the last hour and priced from -400 to +400.
 
-Every run appends a snapshot under `data/propdash/snapshots/`, and line history is built from those. `--no-fetch` rebuilds from the last snapshot without any API call. Court AI matchup facts, when saved to `data/propdash/matchup_<date>.json`, appear in the detail panel; Court AI prices never do. This is research only: nothing here places an order, and every price needs confirming at the book.
+Every run appends a snapshot under `data/propdash/snapshots/`, and line history is built from those. `--no-fetch` rebuilds from the last snapshot without any API call. Court AI matchup facts, when saved to `data/propdash/matchup_<date>.json`, appear in the detail panel; Court AI prices never do. This is research only: nothing here places an order, and every price needs confirming at the book. [`docs/GAP_CHECK.md`](docs/GAP_CHECK.md) tests the hit-rate ranking against Kalshi's pre-game prices. It lost after fees, because hit rates are already in the price. Rerun it with `python -m cold_start_usage.gapcheck` after a replay.
 
 ## Opening Night plan: cron goes live before Tue 10/20
 
