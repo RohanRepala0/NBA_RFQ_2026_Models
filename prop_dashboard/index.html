@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NBA prop research</title>
+<meta name="claude:search" content="An interactive NBA player prop research dashboard. Search, sort and switch between overs and unders, see L5, L10 and L20 hit rates, chart recent game totals against the line, compare book prices at the same line, and save picks in the browser. Dark theme with a compact table on desktop and tappable cards on phones, like a prop hit-rate finder or odds screen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0e1013;--panel:#161a1f;--raise:#1e232b;--line:#2a3039;--ink:#e9ecf1;--mute:#a3abb6;--dim:#7c8593;--over:#4fc3a1;--under:#f2877a;--acc:#8fb3ff;--warn:#e9c46a;--miss:#677080}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px))}
+.top{background:var(--panel);border-bottom:1px solid var(--line)}
+.top .wrap{padding-block:18px 14px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 20px}
+h1{font:700 34px/1.05 "Barlow Semi Condensed",Inter,sans-serif;margin:0;letter-spacing:.2px;text-wrap:balance}
+h2{font:600 22px/1.15 "Barlow Semi Condensed",Inter,sans-serif;margin:0}
+h3{font:600 18px/1.2 "Barlow Semi Condensed",Inter,sans-serif;margin:0}
+.remind{margin:0;color:var(--warn);font-size:14px}
+.loading{color:var(--mute);padding-block:24px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;padding-block:14px 4px;align-items:center}
+.chip{display:inline-flex;align-items:center;min-height:30px;padding:2px 10px;border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--mute);background:var(--panel)}
+.chip.ok{color:var(--over);border-color:#2c5a4c}
+.chip.off{color:var(--under);border-color:#6a3a35}
+.plan summary{cursor:pointer;list-style:none}
+.plan summary::-webkit-details-marker{display:none}
+.plan[open] ul{position:absolute;z-index:5;margin:6px 0 0;padding:10px 14px;list-style:none;background:var(--raise);border:1px solid var(--line);border-radius:10px;min-width:260px;max-width:calc(100vw - 32px)}
+.plan{position:relative}
+.plan li{display:flex;justify-content:space-between;gap:16px;font-size:14px;padding:4px 0;border-bottom:1px solid var(--line)}
+.plan li:last-child{border:0}
+.notice{margin:10px 0 0;padding:12px 14px;border:1px solid #5b4b22;background:#1b1810;border-radius:10px;font-size:15px}
+.notice.info{border-color:var(--line);background:var(--panel)}
+.notice a{color:var(--acc)}
+.tabs{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--line);margin-top:14px;scrollbar-width:none}
+.tabs a{flex:none;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;color:var(--mute);text-decoration:none;border-bottom:2px solid transparent;white-space:nowrap}
+.tabs a[aria-current=page]{color:var(--ink);border-color:var(--acc)}
+.ct{font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
+main{padding-block:14px 32px;display:grid;gap:14px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.search{flex:1 1 260px}
+.search input{width:100%}
+input[type=search],select{min-height:44px;padding:0 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;font-size:16px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{min-height:42px;padding:0 14px;background:var(--panel);border:0;border-inline-end:1px solid var(--line);color:var(--mute);cursor:pointer}
+.seg button:last-child{border:0}
+.seg button[aria-pressed=true]{background:var(--raise);color:var(--ink);box-shadow:inset 0 -2px 0 var(--acc)}
+.sortbox{display:inline-flex;gap:6px;align-items:center;color:var(--mute);font-size:14px}
+.dir,.btn{min-height:44px;min-width:44px;padding:0 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.btn.primary{border-color:var(--acc);color:var(--ink)}
+.btn.danger{border-color:#6a3a35;color:var(--under)}
+.legend-line{margin:0;color:var(--dim);font-size:13px}
+.asof{color:var(--dim);font-size:13px}
+.status{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;margin:0;padding:10px 12px;border:1px dashed var(--line);border-radius:8px;color:var(--mute);font-size:14px}
+.status strong{color:var(--ink);font-weight:600}
+.status.plan_limited strong{color:var(--warn)}
+.status.error strong{color:var(--under)}
+.na{color:var(--dim)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th{font-weight:600;font-size:13px;color:var(--mute);text-align:left;padding:0 8px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--bg)}
+th button{background:none;border:0;padding:10px 0;color:inherit;cursor:pointer;font-weight:600}
+th[aria-sort=ascending],th[aria-sort=descending]{color:var(--ink)}
+td{padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.num{text-align:right}
+th.num button{margin-left:auto;display:block}
+tr.row{cursor:pointer}
+tr.row:hover,tr.row:focus-visible{background:var(--raise)}
+.pl{font-weight:600}
+.sub{display:block;color:var(--dim);font-size:13px}
+td .sub{line-height:1.2}
+.side{font-weight:600}
+.side.over{color:var(--over)}
+.side.under{color:var(--under)}
+.pr{font-weight:600}
+.hr{position:relative;display:inline-flex;align-items:center;justify-content:flex-end;width:62px;height:26px;border-radius:4px;background:#1c2128;overflow:hidden}
+.hr .bar{position:absolute;inset:0 auto 0 0;background:rgba(143,179,255,.26)}
+.hr .v{position:relative;padding-right:7px;font-weight:500}
+.save{min-width:44px;min-height:40px;background:none;border:1px solid transparent;border-radius:8px;color:var(--dim);font-size:19px;cursor:pointer}
+.save[aria-pressed=true]{color:var(--warn)}
+.save:hover{border-color:var(--line)}
+.cards{display:grid;gap:10px}
+.card{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.card .open{display:grid;gap:8px;width:100%;text-align:left;background:none;border:0;padding:12px 56px 12px 14px;cursor:pointer;border-radius:12px}
+.card .save{position:absolute;top:6px;right:6px}
+.card .mk{font-size:15px}
+.card .px{display:flex;gap:8px;align-items:baseline}
+.card .px .sub{display:inline}
+.hrs{display:flex;flex-wrap:wrap;gap:8px}
+.hrc{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.hrc .k{width:26px}
+.focus{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.focus .lbl{color:var(--mute);font-size:14px}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20}
+.drawer{position:fixed;top:0;right:0;bottom:0;z-index:21;width:min(620px,100%);overflow-y:auto;background:var(--panel);border-left:1px solid var(--line);padding:max(14px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 40px 20px;display:grid;align-content:start;gap:18px}
+.dhead{display:flex;justify-content:space-between;gap:12px;align-items:start}
+.dhead h2{font-size:26px}
+.facts{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;color:var(--mute)}
+.facts b{color:var(--ink);font-weight:600}
+.sec{display:grid;gap:10px;padding-top:14px;border-top:1px solid var(--line)}
+.sech{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px}
+.chart{position:relative}
+.chart svg{display:block;overflow:visible}
+.chart .sum{margin:0;font-size:15px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute)}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.sw.hito,.b.hit.o{background:var(--over);fill:var(--over)}
+.sw.hitu,.b.hit.u{background:var(--under);fill:var(--under)}
+.sw.miss,.b.miss{background:var(--miss);fill:var(--miss)}
+.b.push{fill:var(--panel);stroke:var(--mute);stroke-width:1.5}
+.sw.ln{height:0;border-top:2px dashed var(--ink);border-radius:0}
+.grid{stroke:var(--line);stroke-width:1}
+.lineref{stroke:var(--ink);stroke-width:2;stroke-dasharray:5 4}
+.tick{fill:var(--dim);font-size:12px}
+.step{fill:none;stroke:var(--acc);stroke-width:2}
+.dot{fill:var(--acc);stroke:var(--panel);stroke-width:2}
+.readout{margin:0;min-height:22px;font-size:14px;color:var(--mute)}
+.readout b{color:var(--ink)}
+details.tbl summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:32px;display:flex;align-items:center}
+.best{color:var(--over);font-weight:600}
+.mine{color:var(--acc)}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0}
+.kv .v{padding-left:16px}
+.kv div{padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.kv .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.kv .n{grid-column:1/-1;color:var(--dim);font-size:13px;padding-top:0}
+.legs{display:grid;gap:2px}
+.rowbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.copybox{width:100%;min-height:120px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;font:13px/1.5 ui-monospace,Menlo,monospace}
+footer{border-top:1px solid var(--line);color:var(--dim);font-size:13px;padding-block:16px 28px;display:grid;gap:4px}
+footer p{margin:0}
+@media(max-width:600px){h1{font-size:30px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--dim);white-space:normal}.stack td:empty{display:none}.drawer{padding-left:16px;border-left:0}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <h1>NBA prop research</h1>
+  <p class="remind">Prices move. Confirm every price at the sportsbook before you act.</p>
+</div></header>
+<div class="wrap" id="app"><p class="loading">Loading the dashboard…</p></div>
+<noscript><div class="wrap"><p class="loading">This dashboard needs JavaScript.</p></div></noscript>
+
+<!-- DATA: everything shown comes from this block. Claude rewrites only this block on refresh. -->
+<script id="snapshot" type="application/json">
+{
+  "schema": 1,
+  "source": "Unjuiced MCP",
+  "connected": false,
+  "tools_run_at": null,
+  "as_of": null,
+  "slate_date": null,
+  "notices": [
+    {"level": "block", "text": "Unjuiced isn't connected to the Claude session that built this page, so no tools ran and nothing is loaded. Connect it in your Claude connector settings, then ask Claude to refresh.", "link": {"href": "https://claude.ai/customize/connectors", "text": "Open connector settings"}}
+  ],
+  "plan": {"status": "not_loaded", "name": null, "note": "account_capabilities has not run.", "tools": []},
+  "games": [],
+  "props": {"status": "not_loaded", "as_of": null, "note": "events and hit_rates have not run.", "rows": []},
+  "focus": {"player": "Austin Reaves", "market": "Assists", "id": null, "status": "not_loaded", "note": "Not loaded yet."},
+  "details": {},
+  "views": {
+    "positive_ev": {"status": "not_loaded", "as_of": null, "note": "positive_ev has not run.", "rows": []},
+    "arbitrage": {"status": "not_loaded", "as_of": null, "note": "arbitrage has not run.", "rows": []},
+    "middles": {"status": "not_loaded", "as_of": null, "note": "middles has not run.", "rows": []}
+  }
+}
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+<script>
+{
+const {useState, useEffect, useMemo, useRef} = React;
+const html = htm.bind(React.createElement);
+
+/* ---------- data ---------- */
+let S;
+try { S = JSON.parse(document.getElementById('snapshot').textContent); }
+catch (e) { S = {notices: [{level: 'block', text: 'The data block on this page could not be read.'}]}; }
+S.props = S.props || {status: 'not_loaded', rows: []};
+S.props.rows = S.props.rows || [];
+S.views = S.views || {};
+S.details = S.details || {};
+S.games = S.games || [];
+const GAMES = Object.fromEntries(S.games.map(g => [g.id, g]));
+const PROPS = Object.fromEntries(S.props.rows.map(r => [r.id, r]));
+
+/* ---------- formatting ---------- */
+const isNum = v => typeof v === 'number' && isFinite(v);
+const NA = html`<span className="na" title="Not returned by Unjuiced">—</span>`;
+const fp = p => isNum(p) ? (p > 0 ? '+' + p : String(p)) : NA;
+const fn = v => isNum(v) ? String(v) : NA;
+const ft = v => v == null || v === '' ? NA : String(v);
+const pct = v => isNum(v) ? v.toFixed(1) + '%' : NA;
+const when = iso => {
+  if (!iso) return null;
+  const d = new Date(iso);
+  return isNaN(d) ? String(iso) : d.toLocaleString(undefined, {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short'});
+};
+const dayOnly = s => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || '');
+  return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+};
+const fmtDay = s => { const d = dayOnly(s); return d ? d.toLocaleDateString(undefined, {weekday: 'short', month: 'short', day: 'numeric'}) : String(s); };
+const shortDate = s => {
+  const d = dayOnly(s) || new Date(s);
+  return isNaN(d) ? String(s || '') : (d.getMonth() + 1) + '/' + d.getDate();
+};
+const sideName = s => s === 'over' ? 'Over' : s === 'under' ? 'Under' : (s || '');
+const gameLabel = id => { const g = GAMES[id]; return g ? g.away + ' @ ' + g.home : null; };
+const pickKey = r => [r.game_id, r.player, r.market, r.side, r.line, r.book].join('|');
+const hrv = (r, k) => isNum(r.hr?.[k]?.pct) ? r.hr[k].pct : null;
+const niceCeil = v => { const p = 10 ** Math.floor(Math.log10(v)); for (const s of [1, 2, 2.5, 5, 10]) if (s * p >= v) return s * p; return 10 * p; };
+const fmtTick = t => Number.isInteger(t) ? String(t) : t.toFixed(1);
+const barPath = (x, y, w, h, r) => { r = Math.max(0, Math.min(r, h, w / 2)); return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`; };
+
+const STATUS = {
+  not_loaded: ['Not loaded', 'This tool has not run for this snapshot.'],
+  empty: ['No data returned', 'The tool ran and returned nothing here.'],
+  plan_limited: ['Not on your plan', 'Your Unjuiced plan does not include this.'],
+  unavailable: ['Unavailable', 'Unjuiced did not offer this.'],
+  error: ['Tool error', 'The tool call failed.']
+};
+const statusLabel = s => s === 'ok' ? 'Available' : (STATUS[s] || ['Unknown'])[0];
+
+function Note({s}) {
+  const st = s?.status || 'not_loaded';
+  if (st === 'ok') return null;
+  const [t, d] = STATUS[st] || ['Unknown status', ''];
+  return html`<p className=${'status ' + st}><strong>${t}</strong><span>${s?.note || d}</span></p>`;
+}
+function AsOf({v}) { const t = when(v); return html`<span className="asof">${t ? 'As of ' + t : 'No as_of returned'}</span>`; }
+
+/* ---------- hooks ---------- */
+function useMedia(q) {
+  const [m, setM] = useState(() => matchMedia(q).matches);
+  useEffect(() => { const mq = matchMedia(q); const f = () => setM(mq.matches); mq.addEventListener('change', f); return () => mq.removeEventListener('change', f); }, [q]);
+  return m;
+}
+function useWidth() {
+  const ref = useRef(null);
+  const [w, setW] = useState(0);
+  useEffect(() => {
+    const el = ref.current; if (!el) return;
+    const sizer = new ResizeObserver(() => setW(el.clientWidth));
+    sizer.observe(el); setW(el.clientWidth);
+    return () => sizer.disconnect();
+  }, []);
+  return [ref, w];
+}
+
+/* ---------- picks (this browser only) ---------- */
+const PKEY = 'nba-prop-research.picks.v1';
+const loadPicks = () => { try { return JSON.parse(localStorage.getItem(PKEY)) || []; } catch (e) { return []; } };
+const storePicks = p => { try { localStorage.setItem(PKEY, JSON.stringify(p)); return true; } catch (e) { return false; } };
+
+/* ---------- small parts ---------- */
+function HR({h, n}) {
+  if (!h || !isNum(h.pct)) return NA;
+  const t = isNum(h.hits) && isNum(h.games) ? h.hits + ' of ' + h.games + ' games' : '';
+  return html`<span className="hr" title=${t}><span className="bar" style=${{width: Math.max(0, Math.min(100, h.pct)) + '%'}}></span><span className="v">${Math.round(h.pct)}%</span></span>${n && t ? html` <span className="sub" style=${{display: 'inline'}}>${h.hits}/${h.games}</span>` : null}`;
+}
+function Save({on, toggle, label}) {
+  return html`<button className="save" aria-pressed=${on} title=${on ? 'Remove from picks' : 'Save to picks'}
+    onClick=${e => { e.stopPropagation(); toggle(); }} onKeyDown=${e => e.stopPropagation()}>
+    <span aria-hidden="true">${on ? '★' : '☆'}</span><span className="sr">${(on ? 'Saved ' : 'Save ') + (label || '')}</span></button>`;
+}
+const vs = r => r.opponent ? (r.home === false ? '@ ' : 'vs ') + r.opponent : null;
+const sub = r => [r.team, gameLabel(r.game_id) || vs(r)].filter(Boolean).join(' · ');
+
+/* ---------- header ---------- */
+function Plan() {
+  const p = S.plan || {status: 'not_loaded', tools: []};
+  const name = p.status === 'ok' ? (p.name || 'Plan name not returned') : statusLabel(p.status);
+  return html`<details className="plan"><summary className="chip">Plan: ${name}</summary>
+    <ul>${(p.tools || []).length ? p.tools.map(t => html`<li key=${t.name}><span>${t.name}</span><span className=${t.status === 'ok' ? 'best' : 'na'}>${statusLabel(t.status)}${t.note ? ' · ' + t.note : ''}</span></li>`)
+      : html`<li><span>${p.note || 'account_capabilities has not run.'}</span></li>`}</ul></details>`;
+}
+function Header() {
+  return html`<div className="meta">
+      <span className=${'chip ' + (S.connected ? 'ok' : 'off')}>Unjuiced ${S.connected ? 'connected' : 'not connected'}</span>
+      <span className="chip">${S.as_of ? 'Snapshot ' + when(S.as_of) : 'No snapshot time'}</span>
+      <span className="chip">${S.slate_date ? 'Slate ' + fmtDay(S.slate_date) + ' · ' + S.games.length + ' games' : 'No slate loaded'}</span>
+      <${Plan}/>
+    </div>
+    ${(S.notices || []).map((n, i) => html`<p key=${i} className=${'notice ' + (n.level || 'info')}>${n.text}${n.link ? html` <a href=${n.link.href} target="_blank" rel="noopener">${n.link.text}</a>` : null}</p>`)}`;
+}
+
+/* ---------- props view ---------- */
+const COLS = [['player', 'Player'], ['opponent', 'Opp'], ['market', 'Market'], ['side', 'Side', false], ['line', 'Line'], ['price', 'Price'], ['l5', 'L5'], ['l10', 'L10'], ['l20', 'L20']];
+const NUMCOL = new Set(['line', 'price', 'l5', 'l10', 'l20']);
+const SORTS = {
+  player: r => r.player || null, opponent: r => r.opponent || null, market: r => r.market || null,
+  line: r => isNum(r.line) ? r.line : null, price: r => isNum(r.price) ? r.price : null,
+  l5: r => hrv(r, 'l5'), l10: r => hrv(r, 'l10'), l20: r => hrv(r, 'l20')
+};
+const defDir = k => ['player', 'opponent', 'market'].includes(k) ? 'asc' : 'desc';
+function sortRows(rows, sort) {
+  const g = SORTS[sort.key] || SORTS.l10;
+  return [...rows].sort((a, b) => {
+    const x = g(a), y = g(b);
+    if (x == null && y == null) return 0;
+    if (x == null) return 1;
+    if (y == null) return -1;
+    const c = typeof x === 'string' ? x.localeCompare(y) : x - y;
+    return sort.dir === 'asc' ? c : -c;
+  });
+}
+
+function Controls({q, setQ, side, setSide, sort, setSort, counts}) {
+  return html`<div className="controls">
+    <label className="search"><span className="sr">Search props</span>
+      <input id="q" type="search" placeholder="Search player, team, market, book" value=${q} onChange=${e => setQ(e.target.value)}/></label>
+    <div className="seg" role="group" aria-label="Side">
+      ${[['over', 'Overs'], ['under', 'Unders'], ['all', 'Both']].map(([k, t]) => html`<button key=${k} aria-pressed=${side === k} onClick=${() => setSide(k)}>${t} <span className="ct">${counts[k]}</span></button>`)}
+    </div>
+    <span className="sortbox"><label htmlFor="sort">Sort</label>
+      <select id="sort" value=${sort.key} onChange=${e => setSort({key: e.target.value, dir: defDir(e.target.value)})}>
+        ${COLS.filter(c => c[2] !== false).map(([k, t]) => html`<option key=${k} value=${k}>${t}</option>`)}
+      </select>
+      <button className="dir" onClick=${() => setSort({...sort, dir: sort.dir === 'asc' ? 'desc' : 'asc'})}
+        aria-label=${'Sort ' + (sort.dir === 'asc' ? 'ascending' : 'descending') + '; switch'}>${sort.dir === 'asc' ? '↑' : '↓'}</button></span>
+  </div>`;
+}
+
+function PropTable({rows, sort, setSort, open, isPicked, toggle}) {
+  const th = ([k, t, sortable]) => {
+    const cls = NUMCOL.has(k) ? 'num' : '';
+    if (sortable === false) return html`<th key=${k} className=${cls}>${t}</th>`;
+    const on = sort.key === k;
+    return html`<th key=${k} className=${cls} aria-sort=${on ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+      <button onClick=${() => setSort(on ? {key: k, dir: sort.dir === 'asc' ? 'desc' : 'asc'} : {key: k, dir: defDir(k)})}>${t}${on ? (sort.dir === 'asc' ? ' ↑' : ' ↓') : ''}</button></th>`;
+  };
+  return html`<div className="scroll"><table className="props">
+    <thead><tr>${COLS.map(th)}<th><span className="sr">Save</span></th></tr></thead>
+    <tbody>${rows.map(r => html`<tr key=${r.id} className="row" tabIndex="0" onClick=${() => open(r.id)} onKeyDown=${e => { if (e.key === 'Enter') open(r.id); }}>
+      <td><span className="pl">${ft(r.player)}</span><span className="sub">${gameLabel(r.game_id) || r.team || ''}</span></td>
+      <td>${ft(r.opponent)}</td>
+      <td>${ft(r.market)}</td>
+      <td><span className=${'side ' + r.side}>${sideName(r.side)}</span></td>
+      <td className="num">${fn(r.line)}</td>
+      <td className="num"><span className="pr">${fp(r.price)}</span><span className="sub">${r.book || NA}</span></td>
+      <td className="num"><${HR} h=${r.hr?.l5}/></td>
+      <td className="num"><${HR} h=${r.hr?.l10}/></td>
+      <td className="num"><${HR} h=${r.hr?.l20}/></td>
+      <td><${Save} on=${isPicked(r)} toggle=${() => toggle(r)} label=${r.player}/></td>
+    </tr>`)}</tbody></table></div>`;
+}
+
+function PropCards({rows, open, isPicked, toggle}) {
+  return html`<div className="cards">${rows.map(r => html`<article key=${r.id} className="card">
+    <button className="open" onClick=${() => open(r.id)}>
+      <span><span className="pl">${ft(r.player)}</span><span className="sub">${sub(r)}</span></span>
+      <span className="mk"><span className=${'side ' + r.side}>${sideName(r.side)} ${fn(r.line)}</span> ${ft(r.market)}</span>
+      <span className="px"><span className="pr">${fp(r.price)}</span><span className="sub">${r.book || NA}</span></span>
+      <span className="hrs">${['l5', 'l10', 'l20'].map(k => html`<span key=${k} className="hrc"><span className="k">${k.toUpperCase()}</span><${HR} h=${r.hr?.[k]} n=${true}/></span>`)}</span>
+    </button>
+    <${Save} on=${isPicked(r)} toggle=${() => toggle(r)} label=${r.player}/>
+  </article>`)}</div>`;
+}
+
+function Focus({open}) {
+  const f = S.focus;
+  if (!f) return null;
+  const r = f.id && PROPS[f.id];
+  return html`<div className="focus"><span className="lbl">Start with ${f.player} ${(f.market || '').toLowerCase()}:</span>
+    ${r ? html`<button className="btn primary" onClick=${() => open(r.id)}>${sideName(r.side)} ${r.line} · ${isNum(r.price) ? fp(r.price) : 'price not returned'}${r.book ? ' at ' + r.book : ''}</button>`
+        : html`<span className="na">${f.note || statusLabel(f.status)}</span>`}</div>`;
+}
+
+function PropsView({q, setQ, side, setSide, sort, setSort, open, isPicked, toggle, wide}) {
+  const all = S.props.rows;
+  const needle = q.trim().toLowerCase();
+  const matches = r => !needle || [r.player, r.team, r.opponent, r.market, r.book, gameLabel(r.game_id)].some(v => v && String(v).toLowerCase().includes(needle));
+  const found = all.filter(matches);
+  const counts = {over: found.filter(r => r.side === 'over').length, under: found.filter(r => r.side === 'under').length, all: found.length};
+  const rows = useMemo(() => sortRows(found.filter(r => side === 'all' || r.side === side), sort), [q, side, sort]);
+  return html`
+    <${Controls} q=${q} setQ=${setQ} side=${side} setSide=${setSide} sort=${sort} setSort=${setSort} counts=${counts}/>
+    <${Focus} open=${open}/>
+    <${Note} s=${S.props}/>
+    ${S.props.status === 'ok' && !all.length ? html`<p className="status empty"><strong>No props returned</strong><span>hit_rates returned no overs or unders for this date.</span></p>` : null}
+    ${all.length && !rows.length ? html`<p className="status empty"><strong>No props match</strong><span>Clear the search or switch sides.</span></p>` : null}
+    ${rows.length ? (wide ? html`<${PropTable} rows=${rows} sort=${sort} setSort=${setSort} open=${open} isPicked=${isPicked} toggle=${toggle}/>`
+                          : html`<${PropCards} rows=${rows} open=${open} isPicked=${isPicked} toggle=${toggle}/>`) : null}
+    <p className="legend-line">L5, L10 and L20 are the shares of the player's last 5, 10 and 20 games that cleared this side of the line, as hit_rates returned them. — means Unjuiced did not return the value. <${AsOf} v=${S.props.as_of}/></p>`;
+}
+
+/* ---------- detail ---------- */
+function GameChart({card, row}) {
+  const [ref, w] = useWidth();
+  const [hi, setHi] = useState(null);
+  const g = card.games || [];
+  const line = row.line;
+  const H = 200, pl = 34, pr = 8, pt = 16, pb = 26;
+  const iw = Math.max(0, w - pl - pr), ih = H - pt - pb;
+  const vals = g.map(x => x.value).filter(isNum);
+  const top = niceCeil(Math.max(isNum(line) ? line : 0, ...vals, 1));
+  const y = v => pt + ih - (v / top) * ih;
+  const band = g.length ? iw / g.length : 0, bw = Math.max(3, Math.min(26, band * 0.7));
+  const res = x => !isNum(x.value) || !isNum(line) ? 'na' : x.value === line ? 'push' : (row.side === 'under' ? x.value < line : x.value > line) ? 'hit' : 'miss';
+  const c = g.reduce((a, x) => { a[res(x)]++; return a; }, {hit: 0, miss: 0, push: 0, na: 0});
+  const every = Math.max(1, Math.ceil(g.length * 40 / Math.max(iw, 1)));
+  const cur = hi != null ? g[hi] : null;
+  const so = row.side === 'under' ? ' u' : ' o';
+  return html`<div className="chart" ref=${ref}>
+    <p className="sum">${sideName(row.side)} ${fn(line)} cleared in <strong>${c.hit} of ${g.length - c.na}</strong> games shown${c.push ? ', ' + c.push + ' push' : ''}${c.na ? ', ' + c.na + ' with no value returned' : ''}.</p>
+    <div className="legend"><span><i className=${'sw ' + (row.side === 'under' ? 'hitu' : 'hito')}></i>Cleared</span><span><i className="sw miss"></i>Missed</span><span><i className="sw ln"></i>Line ${fn(line)}</span></div>
+    ${w > 0 ? html`<svg width=${w} height=${H} role="img" aria-label=${(card.stat_label || row.market) + ' in the last ' + g.length + ' games against a line of ' + line} onMouseLeave=${() => setHi(null)}>
+      ${[0, top / 2, top].map(t => html`<g key=${'t' + t}><line x1=${pl} x2=${w - pr} y1=${y(t)} y2=${y(t)} className="grid"/><text x=${pl - 6} y=${y(t) + 4} textAnchor="end" className="tick">${fmtTick(t)}</text></g>`)}
+      ${g.map((x, i) => {
+        const cx = pl + band * i + band / 2, r = res(x);
+        const v = isNum(x.value) ? x.value : null, bh = v == null ? 0 : Math.max(2, pt + ih - y(v));
+        return html`<g key=${i}>
+          ${v != null ? html`<path d=${barPath(cx - bw / 2, pt + ih - bh, bw, bh, 4)} className=${'b ' + r + so} opacity=${hi == null || hi === i ? 1 : 0.45}/>` : null}
+          ${i % every === 0 ? html`<text x=${cx} y=${H - 8} textAnchor="middle" className="tick">${shortDate(x.date)}</text>` : null}
+          <rect x=${pl + band * i} y=${pt} width=${band} height=${ih} fill="transparent" onMouseEnter=${() => setHi(i)} onClick=${() => setHi(i)}/>
+        </g>`;
+      })}
+      ${isNum(line) ? html`<line x1=${pl} x2=${w - pr} y1=${y(line)} y2=${y(line)} className="lineref"/>` : null}
+    </svg>` : null}
+    <p className="readout" aria-live="polite">${cur ? html`${shortDate(cur.date)}${cur.opp ? ' · ' + cur.opp : ''} · <b>${isNum(cur.value) ? cur.value : 'no value returned'}</b> · ${{hit: 'cleared', miss: 'missed', push: 'push', na: 'no value'}[res(cur)]}` : 'Hover or tap a bar for that game.'}</p>
+    <details className="tbl"><summary>Games as a table</summary><div className="scroll"><table>
+      <thead><tr><th>Date</th><th>Opp</th><th className="num">${card.stat_label || row.market || 'Value'}</th><th>Result</th></tr></thead>
+      <tbody>${g.map((x, i) => html`<tr key=${i}><td>${ft(x.date)}</td><td>${ft(x.opp)}</td><td className="num">${fn(x.value)}</td><td>${{hit: 'Cleared', miss: 'Missed', push: 'Push', na: 'No value'}[res(x)]}</td></tr>`)}</tbody>
+    </table></div></details>
+  </div>`;
+}
+
+function HistoryChart({h}) {
+  const [ref, w] = useWidth();
+  const [hi, setHi] = useState(null);
+  const p = (h.points || []).map(x => ({...x, ts: +new Date(x.t)})).filter(x => isNum(x.line) && !isNaN(x.ts)).sort((a, b) => a.ts - b.ts);
+  if (!p.length) return html`<p className="status empty"><strong>No history points returned</strong></p>`;
+  const H = 170, pl = 34, pr = 14, pt = 16, pb = 26, iw = Math.max(0, w - pl - pr), ih = H - pt - pb;
+  const lo = Math.floor(Math.min(...p.map(x => x.line)) - 1), up = Math.ceil(Math.max(...p.map(x => x.line)) + 1);
+  const t0 = p[0].ts, t1 = p[p.length - 1].ts > t0 ? p[p.length - 1].ts : t0 + 1;
+  const X = t => pl + (t - t0) / (t1 - t0) * iw, Y = v => pt + ih - (v - lo) / (up - lo) * ih;
+  const d = p.map((x, i) => i ? `H${X(x.ts)}V${Y(x.line)}` : `M${X(x.ts)},${Y(x.line)}`).join('');
+  const near = e => { const r = e.currentTarget.getBoundingClientRect(), mx = e.clientX - r.left + pl; let b = 0; p.forEach((x, i) => { if (Math.abs(X(x.ts) - mx) < Math.abs(X(p[b].ts) - mx)) b = i; }); setHi(b); };
+  const cur = hi != null ? p[hi] : null;
+  const ts = v => new Date(v).toLocaleString(undefined, {month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit'});
+  return html`<div className="chart" ref=${ref}>
+    ${w > 0 ? html`<svg width=${w} height=${H} role="img" aria-label="Line history" onMouseLeave=${() => setHi(null)}>
+      ${[lo, (lo + up) / 2, up].map(t => html`<g key=${'t' + t}><line x1=${pl} x2=${w - pr} y1=${Y(t)} y2=${Y(t)} className="grid"/><text x=${pl - 6} y=${Y(t) + 4} textAnchor="end" className="tick">${fmtTick(t)}</text></g>`)}
+      <path d=${d} className="step"/>
+      ${p.map((x, i) => html`<circle key=${i} cx=${X(x.ts)} cy=${Y(x.line)} r=${hi === i ? 6 : 4} className="dot"/>`)}
+      <text x=${pl} y=${H - 8} className="tick">${ts(p[0].ts)}</text>
+      ${p.length > 1 ? html`<text x=${w - pr} y=${H - 8} textAnchor="end" className="tick">${ts(p[p.length - 1].ts)}</text>` : null}
+      <rect x=${pl} y=${pt} width=${iw} height=${ih} fill="transparent" onMouseMove=${near} onClick=${near}/>
+    </svg>` : null}
+    <p className="readout" aria-live="polite">${cur ? html`${ts(cur.ts)} · line <b>${cur.line}</b> · ${isNum(cur.price) ? fp(cur.price) : 'price not returned'}` : 'Hover or tap the line for a point.'}</p>
+    <details className="tbl"><summary>History as a table</summary><div className="scroll"><table>
+      <thead><tr><th>Time</th><th className="num">Line</th><th className="num">Price</th></tr></thead>
+      <tbody>${p.map((x, i) => html`<tr key=${i}><td>${when(x.t)}</td><td className="num">${x.line}</td><td className="num">${fp(x.price)}</td></tr>`)}</tbody>
+    </table></div></details>
+  </div>`;
+}
+
+function Books({row, b}) {
+  if (!b || b.status !== 'ok') return html`<${Note} s=${b}/>`;
+  const all = b.rows || [];
+  const same = all.filter(x => x.game_id === row.game_id && x.side === row.side && x.line === row.line);
+  const other = all.filter(x => !same.includes(x));
+  const sorted = sortRows(same, {key: 'price', dir: 'desc'});
+  const best = sorted.find(x => isNum(x.price));
+  return html`
+    ${sorted.length ? html`<div className="scroll"><table>
+      <thead><tr><th>Book</th><th>Side</th><th className="num">Line</th><th className="num">Price</th><th></th></tr></thead>
+      <tbody>${sorted.map((x, i) => html`<tr key=${i}><td>${ft(x.book)}</td><td><span className=${'side ' + x.side}>${sideName(x.side)}</span></td><td className="num">${fn(x.line)}</td><td className="num"><b>${fp(x.price)}</b></td>
+        <td>${x === best ? html`<span className="best">Best price</span>` : null}${x.book === row.book ? html` <span className="mine">This prop</span>` : null}</td></tr>`)}</tbody>
+    </table></div>` : html`<p className="status empty"><strong>No book posts this exact line</strong><span>No ${sideName(row.side).toLowerCase()} ${row.line} for this game came back from odds_lookup.</span></p>`}
+    ${other.length ? html`<details className="tbl"><summary>Other lines and sides (${other.length}): not compared</summary><div className="scroll"><table>
+      <thead><tr><th>Book</th><th>Side</th><th className="num">Line</th><th className="num">Price</th></tr></thead>
+      <tbody>${other.map((x, i) => html`<tr key=${i}><td>${ft(x.book)}</td><td>${sideName(x.side) || NA}</td><td className="num">${fn(x.line)}</td><td className="num">${fp(x.price)}</td></tr>`)}</tbody>
+    </table></div></details>` : null}
+    <p className="legend-line">Only the same game, side and line are compared. <${AsOf} v=${b.as_of}/></p>`;
+}
+
+function Matchup({m}) {
+  if (!m || m.status !== 'ok') return html`<${Note} s=${m}/>`;
+  if (!(m.items || []).length) return html`<p className="status empty"><strong>No matchup items returned</strong></p>`;
+  return html`<div className="kv">${m.items.map((x, i) => html`<${React.Fragment} key=${i}><div>${ft(x.label)}</div><div className="v">${ft(x.value)}</div>${x.note ? html`<div className="n">${x.note}</div>` : null}<//>`)}</div>
+    <p className="legend-line"><${AsOf} v=${m.as_of}/></p>`;
+}
+
+function Section({title, as, children}) {
+  return html`<section className="sec"><div className="sech"><h3>${title}</h3>${as ? html`<span className="asof">${as}</span>` : null}</div>${children}</section>`;
+}
+
+function Detail({row, close, picked, toggle}) {
+  const d = S.details[row.id];
+  const btn = useRef(null);
+  useEffect(() => {
+    btn.current?.focus();
+    const k = e => { if (e.key === 'Escape') close(); };
+    addEventListener('keydown', k);
+    const prev = document.body.style.overflow; document.body.style.overflow = 'hidden';
+    return () => { removeEventListener('keydown', k); document.body.style.overflow = prev; };
+  }, [row.id]);
+  const missing = {status: 'not_loaded', note: 'Details were loaded for a few players only. Ask Claude to load this one.'};
+  return html`<div className="scrim" onClick=${close}></div>
+  <aside className="drawer" role="dialog" aria-modal="true" aria-label=${row.player + ' ' + row.market}>
+    <div className="dhead"><div><h2>${ft(row.player)}</h2><span className="sub">${sub(row)}</span></div>
+      <div style=${{display: 'flex', gap: '6px'}}><${Save} on=${picked} toggle=${toggle} label=${row.player}/><button ref=${btn} className="btn" onClick=${close}>Close</button></div></div>
+    <div className="facts"><span><b className=${'side ' + row.side}>${sideName(row.side)} ${fn(row.line)}</b> ${ft(row.market)}</span>
+      <span><b>${fp(row.price)}</b> at ${row.book || NA}</span>
+      <span>L5 ${hrv(row, 'l5') != null ? Math.round(hrv(row, 'l5')) + '%' : NA} · L10 ${hrv(row, 'l10') != null ? Math.round(hrv(row, 'l10')) + '%' : NA} · L20 ${hrv(row, 'l20') != null ? Math.round(hrv(row, 'l20')) + '%' : NA}</span></div>
+    <p className="remind">Confirm this price at the sportsbook before you act. <${AsOf} v=${row.as_of || S.props.as_of}/></p>
+    <${Section} title="Recent games vs the line" as=${d?.card?.as_of ? 'As of ' + when(d.card.as_of) : ''}>
+      ${!d ? html`<${Note} s=${missing}/>` : d.card?.status === 'ok' ? html`<${GameChart} card=${d.card} row=${row}/>` : html`<${Note} s=${d.card}/>`}<//>
+    <${Section} title="Books at this line">${d ? html`<${Books} row=${row} b=${d.books}/>` : html`<${Note} s=${missing}/>`}<//>
+    <${Section} title="Matchup">${d ? html`<${Matchup} m=${d.matchup}/>` : html`<${Note} s=${missing}/>`}<//>
+    <${Section} title="Line history" as=${d?.history?.as_of ? 'As of ' + when(d.history.as_of) : ''}>
+      ${!d ? html`<${Note} s=${missing}/>` : d.history?.status === 'ok' ? html`<${HistoryChart} h=${d.history}/>` : html`<${Note} s=${d.history}/>`}<//>
+  </aside>`;
+}
+
+/* ---------- other views ---------- */
+const legText = l => [l.book, sideName(l.side), isNum(l.line) ? l.line : null, isNum(l.price) ? (l.price > 0 ? '+' + l.price : l.price) : 'price not returned'].filter(x => x != null && x !== '').join(' · ');
+const VIEWS = {
+  ev: {key: 'positive_ev', title: 'Positive EV', blurb: 'Props that positive_ev flagged, with the fair price and EV it returned.',
+    cols: ['Player', 'Game', 'Market', 'Side', 'Line', 'Book', 'Price', 'Fair', 'EV'],
+    cells: r => [ft(r.player), ft(gameLabel(r.game_id)), ft(r.market), html`<span className=${'side ' + r.side}>${sideName(r.side) || NA}</span>`, fn(r.line), ft(r.book), fp(r.price), fp(r.fair_price), pct(r.ev_pct)], pick: true},
+  arbitrage: {key: 'arbitrage', title: 'Arbitrage', blurb: 'Opposite sides at different books, as arbitrage returned them. Every leg must still be live at that price.',
+    cols: ['Game', 'Player', 'Market', 'Legs', 'Return'],
+    cells: r => [ft(gameLabel(r.game_id)), ft(r.player), ft(r.market), html`<span className="legs">${(r.legs || []).map((l, i) => html`<span key=${i}>${legText(l)}</span>`)}</span>`, pct(r.profit_pct)]},
+  middles: {key: 'middles', title: 'Middles', blurb: 'Different lines at different books where both sides can win, as middles returned them.',
+    cols: ['Game', 'Player', 'Market', 'Legs', 'Window'],
+    cells: r => [ft(gameLabel(r.game_id)), ft(r.player), ft(r.market), html`<span className="legs">${(r.legs || []).map((l, i) => html`<span key=${i}>${legText(l)}</span>`)}</span>`, isNum(r.gap) ? r.gap + ' pts' : NA]}
+};
+
+function ListView({k, isPicked, toggle}) {
+  const v = VIEWS[k], data = S.views[v.key] || {status: 'not_loaded', rows: []};
+  const rows = data.rows || [];
+  return html`<div className="sech"><h2>${v.title}</h2><${AsOf} v=${data.as_of}/></div>
+    <p className="legend-line">${v.blurb} — means Unjuiced did not return the value.</p>
+    <${Note} s=${data}/>
+    ${data.status === 'ok' && !rows.length ? html`<p className="status empty"><strong>Nothing returned</strong><span>${v.key} found nothing on this slate.</span></p>` : null}
+    ${rows.length ? html`<div className="scroll"><table className="stack">
+      <thead><tr>${v.cols.map(c => html`<th key=${c}>${c}</th>`)}${v.pick ? html`<th><span className="sr">Save</span></th>` : null}</tr></thead>
+      <tbody>${rows.map((r, i) => html`<tr key=${r.id || i}>${v.cells(r).map((c, j) => html`<td key=${j} data-l=${v.cols[j]}>${c}</td>`)}
+        ${v.pick ? html`<td data-l=""><${Save} on=${isPicked(r)} toggle=${() => toggle(r)} label=${r.player}/></td>` : null}</tr>`)}</tbody>
+    </table></div>` : null}
+    <p className="remind">Confirm every leg's price at the sportsbook before you act.</p>`;
+}
+
+function PicksView({picks, setPicks, stored}) {
+  const [copied, setCopied] = useState('');
+  const [box, setBox] = useState(null);
+  const [confirm, setConfirm] = useState(false);
+  const now = new Map([...S.props.rows, ...((S.views.positive_ev || {}).rows || [])].map(r => [pickKey(r), r.price]));
+  const save = next => setPicks(next);
+  const text = () => picks.map(p => `${p.player} — ${p.market} ${sideName(p.side)} ${p.line} — ${p.book || 'book not returned'} ${isNum(p.price) ? (p.price > 0 ? '+' + p.price : p.price) : 'price not returned'}${p.game ? ' — ' + p.game : ''}${p.as_of ? ' (as of ' + when(p.as_of) + ')' : ''}`).join('\n') + '\nConfirm every price at the sportsbook.';
+  const copy = () => {
+    const t = text();
+    try { navigator.clipboard.writeText(t).then(() => { setCopied('Copied'); setBox(null); }, () => { setBox(t); setCopied(''); }); }
+    catch (e) { setBox(t); }
+  };
+  return html`<div className="rowbar"><h2>Picks</h2>
+      ${picks.length ? html`<span style=${{display: 'flex', gap: '8px', flexWrap: 'wrap'}}><button className="btn" onClick=${copy}>Copy picks</button>${copied ? html`<span className="asof" role="status">${copied}</span>` : null}
+        ${confirm ? html`<button className="btn danger" onClick=${() => { save([]); setConfirm(false); }}>Remove all ${picks.length}</button><button className="btn" onClick=${() => setConfirm(false)}>Keep</button>`
+                  : html`<button className="btn" onClick=${() => setConfirm(true)}>Clear</button>`}</span>` : null}</div>
+    <p className="legend-line">Saved in this browser only. Each pick keeps the price it had when you saved it; "Now" compares the same game, side, line and book in the current snapshot.</p>
+    ${!stored ? html`<p className="status error"><strong>Not saved</strong><span>This browser blocked local storage, so picks will not survive a reload.</span></p>` : null}
+    ${box ? html`<textarea className="copybox" readOnly value=${box} onFocus=${e => e.target.select()}></textarea>` : null}
+    ${!picks.length ? html`<p className="status empty"><strong>No picks yet</strong><span>Use the star on any prop to save it here.</span></p>` : html`<div className="scroll"><table className="stack">
+      <thead><tr><th>Player</th><th>Prop</th><th>Saved price</th><th>Now</th><th>Saved</th><th><span className="sr">Remove</span></th></tr></thead>
+      <tbody>${picks.map(p => {
+        const has = now.has(p.key), n = now.get(p.key);
+        return html`<tr key=${p.key}>
+          <td data-l="Player"><span className="pl">${ft(p.player)}</span><span className="sub">${p.game || ''}</span></td>
+          <td data-l="Prop"><span className=${'side ' + p.side}>${sideName(p.side)} ${fn(p.line)}</span> ${ft(p.market)}</td>
+          <td data-l="Saved price"><b>${fp(p.price)}</b> <span className="sub" style=${{display: 'inline'}}>${p.book || ''}</span></td>
+          <td data-l="Now">${has ? (n === p.price ? html`<span>Same</span>` : html`<b>${fp(n)}</b> <span className="sub" style=${{display: 'inline'}}>changed</span>`) : html`<span className="na">Not in this snapshot</span>`}</td>
+          <td data-l="Saved"><span className="asof">${when(p.saved_at)}</span></td>
+          <td data-l=""><button className="btn" onClick=${() => save(picks.filter(x => x.key !== p.key))}>Remove</button></td></tr>`;
+      })}</tbody></table></div>`}
+    <p className="remind">Confirm every price at the sportsbook before you act.</p>`;
+}
+
+/* ---------- app ---------- */
+const TABS = [['props', 'Props'], ['ev', 'Positive EV'], ['arbitrage', 'Arbitrage'], ['middles', 'Middles'], ['picks', 'Picks']];
+const tabFromHash = () => { const t = location.hash.slice(1); return TABS.some(x => x[0] === t) ? t : null; };
+
+function App({init}) {
+  const [tab, setTab] = useState(() => tabFromHash() || init.tab || 'props');
+  const [q, setQ] = useState(init.q || '');
+  const [side, setSide] = useState(init.side || 'over');
+  const [sort, setSort] = useState(init.sort || {key: 'l10', dir: 'desc'});
+  const [openId, setOpenId] = useState(init.openId && PROPS[init.openId] ? init.openId : null);
+  const [picks, setPicksRaw] = useState(loadPicks);
+  const [stored, setStored] = useState(true);
+  const wide = useMedia('(min-width: 760px)');
+  const state = useRef({});
+  state.current = {tab, q, side, sort, openId};
+  useEffect(() => { window.claude?.hot?.snapshot?.(() => state.current); }, []);
+  useEffect(() => { const f = () => { const t = tabFromHash(); if (t) setTab(t); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
+  const go = t => { setTab(t); if (location.hash !== '#' + t) location.hash = t; };
+  const setPicks = next => { setPicksRaw(next); setStored(storePicks(next)); };
+  const keys = useMemo(() => new Set(picks.map(p => p.key)), [picks]);
+  const isPicked = r => keys.has(pickKey(r));
+  const toggle = r => {
+    const k = pickKey(r);
+    setPicks(keys.has(k) ? picks.filter(p => p.key !== k) : [...picks, {key: k, player: r.player, team: r.team, opponent: r.opponent, game_id: r.game_id, game: gameLabel(r.game_id), market: r.market, side: r.side, line: r.line, book: r.book, price: r.price, as_of: r.as_of || S.as_of || null, saved_at: new Date().toISOString()}]);
+  };
+  const count = k => k === 'props' ? (S.props.status === 'ok' ? S.props.rows.length : '') : k === 'picks' ? picks.length
+    : ((S.views[VIEWS[k].key] || {}).status === 'ok' ? (S.views[VIEWS[k].key].rows || []).length : '');
+  const open = openId ? PROPS[openId] : null;
+  return html`
+    <${Header}/>
+    <nav className="tabs" aria-label="Views">${TABS.map(([k, t]) => html`<a key=${k} href=${'#' + k} aria-current=${tab === k ? 'page' : undefined} onClick=${e => { e.preventDefault(); go(k); }}>${t}<span className="ct">${count(k)}</span></a>`)}</nav>
+    <main>
+      ${tab === 'props' ? html`<${PropsView} q=${q} setQ=${setQ} side=${side} setSide=${setSide} sort=${sort} setSort=${setSort} open=${setOpenId} isPicked=${isPicked} toggle=${toggle} wide=${wide}/>`
+        : tab === 'picks' ? html`<${PicksView} picks=${picks} setPicks=${setPicks} stored=${stored}/>`
+        : html`<${ListView} k=${tab} isPicked=${isPicked} toggle=${toggle}/>`}
+    </main>
+    ${open ? html`<${Detail} row=${open} close=${() => setOpenId(null)} picked=${isPicked(open)} toggle=${() => toggle(open)}/>` : null}
+    <footer>
+      <p>Every number on this page comes from the Unjuiced tools Claude ran. ${S.tools_run_at ? 'Tools last ran ' + when(S.tools_run_at) + '.' : 'No Unjuiced tools have run yet.'} This page stores no keys or logins.</p>
+      <p>To refresh, ask Claude to rerun the tools. Only the data changes; the layout stays the same. Nothing here is advice. Confirm every price at the sportsbook.</p>
+    </footer>`;
+}
+
+const start = d => ReactDOM.createRoot(document.getElementById('app')).render(html`<${App} init=${d || {}}/>`);
+const hot = window.claude?.hot;
+hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+}
+</script>
+</body>
+</html>
