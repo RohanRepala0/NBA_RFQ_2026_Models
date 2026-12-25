@@ -176,3 +176,30 @@ def test_injury_notices_name_shown_players_and_teammates_who_missed_games():
     assert len(out) == 2 and "Luka Doncic (LAL, Out, 35.9 min, missed 3 of 10)" in out[1]
     assert "Thiero" not in out[1] and "Embiid" not in out[1]
     assert "none of the players shown" in pdh.injury_notices({"players": []}, [{"player": "X", "team": "LAL"}], logs)[0]
+
+
+def test_without_split_counts_only_games_since_the_teammate_joined():
+    rows = []
+    for i in range(10):                                   # the teammate joins in game 6 and plays games 6, 7 and 9
+        t = pd.Timestamp("2026-12-01") + pd.Timedelta(days=i)
+        rows.append({"team": "DEN", "event_id": f"g{i}", "starts_at": t, "player_id": "MURRAY", "player_name": "Jamal Murray",
+                     "assists": 8.0 if i % 2 else 4.0})
+        if i in (6, 7, 9):
+            rows.append({"team": "DEN", "event_id": f"g{i}", "starts_at": t, "player_id": "RUI", "player_name": "Rui Hachimura",
+                         "assists": 1.0})
+    w = pdh.without_split(pd.DataFrame(rows), "MURRAY", "DEN", "assists", 6.5, "over", "Rui Hachimura")
+    assert w == {"without": [0, 1], "with": [2, 3]}       # game 8 only; games 0-5 came before he joined
+    assert pdh.without_split(pd.DataFrame(rows), "MURRAY", "DEN", "assists", 6.5, "over", "Nobody") is None
+
+
+def test_courtai_reads_attach_by_name_and_say_what_they_are():
+    ca = {"minutes_made": "4:58 PM ET", "scores": {"Nikola Jokić|assists": {"season": 7.0, "low": False, "l15": None}},
+          "minutes": {"Nikola Jokić": {"role": "starter", "min": 37.0, "lo": 30.0, "hi": 41.0, "last5": 33.9, "why": None}},
+          "if_sits": {"Jamal Murray": {"Nikola Jokić": 38}}, "team_notes": {"DEN": "Read made before a late scratch."}}
+    row = pdh.courtai_row(ca, "Nikola Jokic", "assists")          # accents do not matter
+    assert row == {"ca_score": 7.0, "ca_low": False, "ca_min": {"min": 37.0, "lo": 30.0, "hi": 41.0, "role": "starter"}}
+    items = pdh.courtai_items(ca, "Nikola Jokic", "DEN", "assists", 34.2)
+    assert items[0]["value"] == "+7% vs league" and "Last 15 agrees" in items[0]["note"]
+    assert items[1]["value"] == "37 (30-41)" and "made 4:58 PM ET" in items[1]["label"]
+    assert "38 if Jamal Murray sits" in items[1]["note"] and "late scratch" in items[1]["note"]
+    assert pdh.courtai_row({}, "Nikola Jokic", "assists") == {"ca_score": None, "ca_low": False, "ca_min": None}

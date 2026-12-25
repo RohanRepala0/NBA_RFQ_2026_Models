@@ -96,6 +96,7 @@ td .sub{line-height:1.2}
 .hrs{display:flex;flex-wrap:wrap;gap:8px}
 .hrc{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
 .hrc .k{width:26px}
+.ca{font-size:13px;color:var(--mute)}
 .focus{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .focus .lbl{color:var(--mute);font-size:14px}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20}
@@ -293,12 +294,15 @@ function Header() {
 }
 
 /* ---------- props view ---------- */
-const COLS = [['player', 'Player'], ['opponent', 'Opp'], ['market', 'Market'], ['side', 'Side', false], ['line', 'Line'], ['price', 'Price'], ['l5', 'L5'], ['l10', 'L10'], ['l20', 'L20']];
-const NUMCOL = new Set(['line', 'price', 'l5', 'l10', 'l20']);
+const COLS = [['player', 'Player'], ['opponent', 'Opp'], ['market', 'Market'], ['side', 'Side', false], ['line', 'Line'], ['price', 'Price'], ['l5', 'L5'], ['l10', 'L10'], ['l20', 'L20'], ['mins', 'Min'], ['mscore', 'Matchup']];
+const NUMCOL = new Set(['line', 'price', 'l5', 'l10', 'l20', 'mins', 'mscore']);
+const fsc = v => isNum(v) ? (v > 0 ? '+' : '') + v + '%' : NA;
+const caText = r => [r.ca_min ? fn(r.ca_min.min) + ' min read' : null, isNum(r.ca_score) ? 'matchup ' + fsc(r.ca_score) + (r.ca_low ? ' (low conf.)' : '') : null].filter(Boolean).join(' · ');
 const SORTS = {
   player: r => r.player || null, opponent: r => r.opponent || null, market: r => r.market || null,
   line: r => isNum(r.line) ? r.line : null, price: r => isNum(r.price) ? r.price : null,
-  l5: r => hrv(r, 'l5'), l10: r => hrv(r, 'l10'), l20: r => hrv(r, 'l20')
+  l5: r => hrv(r, 'l5'), l10: r => hrv(r, 'l10'), l20: r => hrv(r, 'l20'),
+  mins: r => r.ca_min && isNum(r.ca_min.min) ? r.ca_min.min : null, mscore: r => isNum(r.ca_score) ? r.ca_score : null
 };
 const defDir = k => ['player', 'opponent', 'market'].includes(k) ? 'asc' : 'desc';
 function sortRows(rows, sort) {
@@ -349,6 +353,8 @@ function PropTable({rows, sort, setSort, open, isPicked, toggle}) {
       <td className="num"><${HR} h=${r.hr?.l5}/></td>
       <td className="num"><${HR} h=${r.hr?.l10}/></td>
       <td className="num"><${HR} h=${r.hr?.l20}/></td>
+      <td className="num">${r.ca_min ? html`<span className="pr">${fn(r.ca_min.min)}</span>` : NA}<span className="sub">L10 ${isNum(r.min_l10) ? r.min_l10.toFixed(1) : NA}</span></td>
+      <td className="num">${fsc(r.ca_score)}${r.ca_low ? html`<span className="sub">low conf.</span>` : null}</td>
       <td><${Save} on=${isPicked(r)} toggle=${() => toggle(r)} label=${r.player}/></td>
     </tr>`)}</tbody></table></div>`;
 }
@@ -360,6 +366,7 @@ function PropCards({rows, open, isPicked, toggle}) {
       <span className="mk"><span className=${'side ' + r.side}>${sideName(r.side)} ${fn(r.line)}</span> ${ft(r.market)}</span>
       <span className="px"><span className="pr">${fp(r.price)}</span><span className="sub">${r.book || NA}</span></span>
       <span className="hrs">${['l5', 'l10', 'l20'].map(k => html`<span key=${k} className="hrc"><span className="k">${k.toUpperCase()}</span><${HR} h=${r.hr?.[k]} n=${true}/></span>`)}</span>
+      ${caText(r) ? html`<span className="ca">Court AI: ${caText(r)}</span>` : null}
     </button>
     <${Save} on=${isPicked(r)} toggle=${() => toggle(r)} label=${r.player}/>
   </article>`)}</div>`;

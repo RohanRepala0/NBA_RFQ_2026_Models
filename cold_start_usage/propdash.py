@@ -373,6 +373,74 @@ def load_injuries(d: date, out_dir: Path = OUT_DIR) -> dict | None:
     return json.loads(f.read_text()) if f.exists() else None
 
 
+def sideword(side: str) -> str:
+    return "Over" if side == "over" else "Under"
+
+
+def load_courtai(d: date, out_dir: Path = OUT_DIR) -> dict:
+    """Court AI's matchup scores and minutes read for the slate (its own reads, saved by hand)."""
+    f = out_dir / f"courtai_{d.isoformat()}.json"
+    return json.loads(f.read_text()) if f.exists() else {}
+
+
+def teammates_listed(inj: dict | None, team: str, name: str) -> list[dict]:
+    """Teammates the injury report lists Out, Doubtful or Questionable who play INJURY_MIN_MPG+ minutes."""
+    from .venues import name_key
+    return [p for p in (inj or {}).get("players", []) if p.get("team") == team and name_key(p["name"]) != name_key(name)
+            and p.get("status") in ("Out", "Doubtful", "Questionable") and (p.get("mpg") or 0) >= INJURY_MIN_MPG]
+
+
+def without_split(logs: pd.DataFrame, pid: str, team: str, stat: str, line: float, side: str, mate: str) -> dict | None:
+    """This season, our box scores: how often the side cleared in games the teammate missed and played."""
+    from .venues import name_key
+    if not len(logs):
+        return None
+    mate_rows = logs[(logs.team == team) & (logs.player_name.map(name_key) == name_key(mate))]
+    games = logs[(logs.player_id == pid) & (logs.team == team)]
+    if games.empty or mate_rows.empty:
+        return None
+    games = games[games.starts_at >= mate_rows.starts_at.min()]      # only games since he joined the team
+    mate_ev = set(mate_rows.event_id)
+    hit = games[stat] > line if side == "over" else games[stat] < line
+    off = ~games.event_id.isin(mate_ev)
+    return {"without": [int(hit[off].sum()), int(off.sum())], "with": [int(hit[~off].sum()), int((~off).sum())]}
+
+
+def courtai_items(ca: dict, name: str, team: str, stat: str, min_l10: float | None) -> list[dict]:
+    from .venues import name_key
+    items = []
+    sc = {name_key(k.split("|")[0]) + "|" + k.split("|")[1]: v for k, v in ca.get("scores", {}).items()}.get(
+        f"{name_key(name)}|{stat}")
+    if sc:
+        l15 = ("Last 15 agrees" if sc.get("l15") is None else
+               f"Last 15 disagrees: {sc['l15']:+g}%" if sc["l15"] else "Last 15 disagrees: 0%")
+        items.append({"label": f"Court AI matchup score, {MARKETS[stat].lower()}", "value": f"{sc['season']:+g}% vs league",
+                      "note": l15 + ("; low confidence" if sc.get("low") else "") + "; positive means more of the stat"})
+    mn = {name_key(k): v for k, v in ca.get("minutes", {}).items()}.get(name_key(name))
+    if mn:
+        bits = [mn["role"], f"last five {mn['last5']:g}" if mn.get("last5") is not None else "no last five",
+                f"our L10 average {min_l10:.1f}" if min_l10 is not None else None, mn.get("why")]
+        for mate, alt in ca.get("if_sits", {}).items():
+            got = {name_key(k): v for k, v in alt.items()}.get(name_key(name))
+            if got is not None:
+                bits.append(f"{got:g} if {mate} sits")
+        note = "; ".join(b for b in bits if b)
+        if ca.get("team_notes", {}).get(team):
+            note += ". " + ca["team_notes"][team]
+        items.append({"label": f"Court AI minutes read tonight (made {ca.get('minutes_made', 'time not given')})",
+                      "value": f"{mn['min']:g} ({mn['lo']:g}-{mn['hi']:g})", "note": note})
+    return items
+
+
+def courtai_row(ca: dict, name: str, stat: str) -> dict:
+    from .venues import name_key
+    sc = {name_key(k.split("|")[0]) + "|" + k.split("|")[1]: v for k, v in ca.get("scores", {}).items()}.get(
+        f"{name_key(name or '')}|{stat}")
+    mn = {name_key(k): v for k, v in ca.get("minutes", {}).items()}.get(name_key(name or ""))
+    return {"ca_score": sc["season"] if sc else None, "ca_low": bool(sc and sc.get("low")),
+            "ca_min": {k: mn[k] for k in ("min", "lo", "hi", "role")} if mn else None}
+
+
 def injury_notices(inj: dict, props: list[dict], logs: pd.DataFrame) -> list[str]:
     """Report statuses for the players shown, then teammates listed Out, Doubtful or Questionable
     who play INJURY_MIN_MPG+ minutes, with how many of the team's last 10 games they missed."""
@@ -404,8 +472,9 @@ def injury_notices(inj: dict, props: list[dict], logs: pd.DataFrame) -> list[str
 def build(d: date, events: list[dict], ts: datetime, venue_q: pd.DataFrame, logs: pd.DataFrame,
           snapshots: list[dict] | None = None, matchups: dict | None = None,
           focus: tuple[str, str] = ("Austin Reaves", "assists"), sources: list[dict] | None = None,
-          errors: list[str] | None = None) -> dict:
+          errors: list[str] | None = None, courtai: dict | None = None, injuries: dict | None = None) -> dict:
     snapshots = snapshots or []
+    courtai = courtai or {}
     matchups = matchups or {}
     games = [g for g in (game_info(ev) for ev in events) if g and not g["cancelled"]]
     live = {g["event_id"] for g in games if not g["started"]}
@@ -449,6 +518,11 @@ def build(d: date, events: list[dict], ts: datetime, venue_q: pd.DataFrame, logs
     def score(c):
         return tuple((c["hr"].get(k) or {}).get("pct") or -1 for k in ("l10", "l20", "l5"))
 
+    from .venues import name_key
+    ruled_out = {name_key(p["name"]) for p in (injuries or {}).get("players", []) if p.get("status") == "Out"}
+    dropped_out = sorted({names.get((c["event_id"], c["player_id"]), ("",))[0] for c in cands
+                          if name_key(names.get((c["event_id"], c["player_id"]), ("",))[0] or "") in ruled_out})
+    cands = [c for c in cands if name_key(names.get((c["event_id"], c["player_id"]), ("",))[0] or "") not in ruled_out]
     eligible = [c for c in cands if c["games"] >= MIN_GAMES and c["price"] >= PRICE_FLOOR]
     chosen = []
     for side in ("over", "under"):
@@ -467,11 +541,13 @@ def build(d: date, events: list[dict], ts: datetime, venue_q: pd.DataFrame, logs
         name, team = names.get((ev, pid), (None, None))
         opp, home = opp_of(ev, pid)
         rid = prop_id(ev, pid, stat, c["side"], c["line"])
-        props.append({"id": rid, "game_id": ev, "player": name, "team": team, "opponent": opp, "home": home,
+        hist = logs_by.get(pid)
+        min_l10 = (float(hist.minutes.tail(10).mean()) if hist is not None and "minutes" in hist and hist.minutes.tail(10).notna().any()
+                   else None)
+        props.append({**courtai_row(courtai, name, stat), "min_l10": min_l10, "id": rid, "game_id": ev, "player": name, "team": team, "opponent": opp, "home": home,
                       "market": MARKETS[stat], "side": c["side"], "line": c["line"],
                       "book": BOOK_NAMES.get(c["book"], c["book"]), "price": c["price"], "hr": c["hr"],
                       "as_of": as_of})
-        hist = logs_by.get(pid)
         last = [] if hist is None else hist.tail(20)
         card = ({"status": "ok", "stat_label": MARKETS[stat],
                  "games": [{"date": r.date, "opp": r.opponent, "value": None if pd.isna(getattr(r, stat)) else float(getattr(r, stat))}
@@ -485,9 +561,21 @@ def build(d: date, events: list[dict], ts: datetime, venue_q: pd.DataFrame, logs
                  "rows": [{"book": BOOK_NAMES.get(r.book, r.book), "game_id": ev, "side": r.side, "line": float(r.line),
                            "price": int(r.odds_american), "age_min": None if pd.isna(r.age_min) else float(r.age_min)}
                           for r in sub.itertuples()]}
-        m = matchups.get(f"{name}|{stat}")
-        matchup = ({"status": "ok", **m} if m else
-                   {"status": "not_loaded", "note": "Matchup context was loaded for a few players only."})
+        m = matchups.get(f"{name}|{stat}") or {}
+        items = list(m.get("items") or []) + courtai_items(courtai, name or "", team, stat, min_l10)
+        for mate in teammates_listed(injuries, team, name or ""):
+            w = without_split(logs, pid, team, stat, c["line"], c["side"], mate["name"])
+            if w and w["without"][1]:
+                (a, n), (b, k) = w["without"], w["with"]
+                items.append({"label": f"Without {mate['name']} ({mate['status']} tonight)", "value": f"{a} of {n}",
+                              "note": f"{sideword(c['side'])} {c['line']:g} cleared in games he missed this season, our box "
+                                      f"scores; with him {b} of {k}" + ("; under 3 games, too few to read" if n < 3 else "")})
+        ca_note = ("Court AI matchup scores and minutes read are Court AI's own reads, not tested here for an edge; "
+                   f"{courtai.get('matchup_as_of', '')}." if courtai else "")
+        matchup = ({"status": "ok", "items": items, "as_of": m.get("as_of"),
+                    "note": " ".join(x for x in (m.get("note"), ca_note) if x) or None} if items else
+                   {"status": "not_loaded", "note": "No Court AI matchup or minutes read loaded for this player, and no "
+                                                    "teammate of his is listed out."})
         details[rid] = {"card": card, "books": books, "matchup": matchup,
                         "history": line_history(snapshots, ev, pid, stat, c["book"], c["side"], c["line"])}
 
@@ -517,12 +605,14 @@ def build(d: date, events: list[dict], ts: datetime, venue_q: pd.DataFrame, logs
         "schema": 1,
         "source": "Own data",
         "source_detail": "SportsGameOdds per-book quotes, Kalshi and Polymarket US public prices, "
-                         "box scores, and Court AI matchup and injury-report facts",
+                         "box scores, and Court AI matchup facts, injury report, matchup scores and minutes read",
         "connected": True,
         "tools_run_at": as_of,
         "as_of": as_of,
         "slate_date": d.isoformat(),
-        "notices": [{"level": "info", "text": n} for n in _notices(d, games, live, q, errors)],
+        "notices": [{"level": "info", "text": n} for n in _notices(d, games, live, q, errors)] + (
+            [{"level": "info", "text": "Left off the props list because the injury report lists them Out, though a book "
+                                       "still posts their lines: " + ", ".join(dropped_out) + "."}] if dropped_out else []),
         "plan": {"status": "ok", "label": "Sources",
                  "name": f"{sum(t['status'] == 'ok' for t in sources or [])} of {len(sources or [])} loaded",
                  "tools": sources or []},
@@ -533,7 +623,10 @@ def build(d: date, events: list[dict], ts: datetime, venue_q: pd.DataFrame, logs
                              f"price of {PRICE_FLOOR} or better. Price is the best price at that line; Kalshi and "
                              f"Polymarket US prices include the taker fee. In a replay of Nov 1 to Dec 8 against Kalshi prices, "
                              f"the top 10 by this ranking won 53% when Kalshi said 59% and lost 13.7% after fees: hit "
-                             f"rates are already in the price. Use this list to look things up, not as picks."),
+                             f"rates are already in the price. Use this list to look things up, not as picks. Min is "
+                             f"Court AI's minutes read for tonight, with our L10 average under it; Matchup is Court AI's "
+                             f"season matchup score for the market (positive means more of the stat). Both are Court "
+                             f"AI's own reads, not tested here for an edge."),
                   "note": None if props else "No props cleared the filters on this slate."},
         "focus": {"player": fname, "market": MARKETS[fstat], "id": focus_id,
                   "status": "ok" if focus_id else "empty", "note": focus_note},
@@ -648,7 +741,11 @@ def run(d: date, fetch: bool = True, client=None, fetchers=None, focus=("Austin 
     sources.append({"name": "Injury report", "status": "ok" if inj else "not_loaded",
                     "note": f"official, {inj.get('report_time')}" if inj else "not loaded"})
     sources.append({"name": "Line history", "status": "ok", "note": f"{len(snaps)} snapshot{'s' if len(snaps) != 1 else ''} today"})
-    snap = build(d, events, ts, venue_q, logs, snaps, matchups, focus, sources, errors)
+    courtai = load_courtai(d)
+    sources.insert(-1, {"name": "Court AI reads", "status": "ok" if courtai else "not_loaded",
+                        "note": (f"{len(courtai.get('scores', {}))} matchup scores, {len(courtai.get('minutes', {}))} "
+                                 f"minutes reads") if courtai else "not loaded"})
+    snap = build(d, events, ts, venue_q, logs, snaps, matchups, focus, sources, errors, courtai, inj)
     if inj:
         snap["notices"] += [{"level": "info", "text": t} for t in injury_notices(inj, snap["props"]["rows"], logs)]
     (OUT_DIR / f"data_{d.isoformat()}.json").write_text(json.dumps(snap, default=_iso))
