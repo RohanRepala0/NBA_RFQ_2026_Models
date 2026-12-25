@@ -162,4 +162,4 @@ It's one pick per player-game and stat, sized at quarter Kelly, capped at 0.5% o
 | `docs/` | Architecture diagrams, catalog, board snapshot, venue and scaling notes, the replay of missed dates |
 | `v0/` | The reference implementation |
 | `examples/` | Synthetic payloads |
-| `reports/` | Generated outputs (git-ignored) |
+| `reports/` | Generated outputs (git-ignored), plus the trading desk's logs, which are committed (see [`CLAUDE.md`](CLAUDE.md)) |

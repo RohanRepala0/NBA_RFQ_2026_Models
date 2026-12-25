@@ -1,0 +1,19 @@
+# Decisions
+
+Every OK Rohan gave the trading desk, oldest first. Entries are added, never edited or removed.
+
+## 2026-12-25
+
+- Build the desk from the 10-page trading desk prompt, one page at a time, with Rohan's OK between pages.
+- Markets: NBA player points, rebounds and assists props only.
+- Timing: price once, 15 minutes before tip, and hold every contract until the game ends.
+- Venues: Kalshi and Polymarket US. Each paper ticket fills at the better ask after fees. Novig is not wired in and would need its own OK.
+- Paper bankroll: $5,000.
+- Ticket size: set by the edge, not a fixed dollar amount. Quarter Kelly on the model's probability after pulling it toward the market price, capped at 2% of the current bankroll.
+- Limits: no new tickets after a $100 loss in a day (2%), full stop at $750 below the peak (15%). Size halves at 5% below the peak and quarters at 10%.
+- Plan approved:
+  - Pages 08 and 10 are paper only: no order code, no go-live step.
+  - Real venue fees, not a flat 0.1%.
+  - The exam runs forward on games from 2026-12-26.
+  - A rule must beat both "don't bet" and "bet every candidate at the price".
+  - The desk's files in `reports/` are committed.

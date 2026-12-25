@@ -1,0 +1,70 @@
+# Read this first
+
+This project projects NBA player points, rebounds and assists, prices the props on Kalshi and Polymarket US, and grades paper tickets. On top of it sits a **paper trading desk**: agents research ideas, turn them into tested rules, and throw out whatever the exam can't prove. Nothing is ever bet.
+
+After this file, read [`HANDOFF.md`](HANDOFF.md): its hard rules (section 2) and the list of things to ask Rohan about first (section 12) apply here too. Where this file and `HANDOFF.md` differ, follow the stricter one.
+
+## Rohan's answers
+
+1. **Markets:** NBA player points, rebounds and assists props. Nothing else.
+2. **Timing:** price once, 15 minutes before tip, and hold every contract until the game ends.
+3. **Venues:** Kalshi and Polymarket US. Each paper ticket fills at whichever ask is better after that venue's fee.
+4. **Paper bankroll:** $5,000.
+5. **Ticket size:** set by the edge, not a fixed dollar amount. Use quarter Kelly on the model's probability after pulling it toward the market price, by however much the practice data shows the model overstates. Cap each ticket at 2% of the current bankroll ($100 at the start). The game and slate caps get set on page 07.
+
+The desk's limits: no new tickets after a $100 loss in a day (2%), and a full stop at $750 below the peak (15%). The daily job's own sizing in `cold_start_usage/config.py` is separate and unchanged.
+
+## Hard rules
+
+1. **Never place a real order, and never write order code.** No order, cancel, portfolio or account calls on Kalshi, Polymarket, sportsbooks or anything else. Venue reads are public GETs only. Polymarket US is read from `gateway.polymarket.us`, never `api.polymarket.us`. The desk has no go-live step. Only Rohan can change this rule, in chat, in his own words.
+2. **Never put an API key in code, chat, logs or files.** The SportsGameOdds key comes from the environment variable `SPORTS_ODDS_API_KEY` and is never printed. The ntfy topic name stays in `.env` or secrets and never appears in output or in the repo.
+3. **Final tests use unseen games only:** games on or after 2026-12-26. Oct 20 to Dec 24 is practice data, and Nov 1 to Dec 23 has already been used for four tries ([`docs/GAP_CHECK.md`](docs/GAP_CHECK.md)). Each rule takes the exam once. A rule that fails is never retaken or tweaked until it passes.
+4. **Log every idea, pass or fail,** to `reports/trials.csv`. Rows are added, never edited or deleted.
+5. **Ask Rohan before** anything that can't be undone, spending money, adding a data source, venue or market, or anything touching trading or accounts. Spending money includes SportsGameOdds objects: 2,500 a month, with a hard stop at 2,200. Court AI watchlist changes count as account changes.
+6. **Charge real costs.** Buy at the ask, never the mid, and charge each venue's actual fee (`fees.all_in_cost`).
+7. **Never invent a number.** Every number in a report comes from a file or a run that's in the project.
+
+## Data rules
+
+- Don't use SportsGameOdds' precomputed consensus fields (`fairOdds`, `bookOdds` and their variants).
+- No scraping of private or hidden endpoints.
+- Court AI: its facts and its own reads (matchup scores, minutes reads) may be shown, labeled as Court AI's and untested. Its prices are never turned into probabilities or edges and never enter our consensus.
+- Log before the outcome. Tables are append-only.
+
+## The desk's files (committed)
+
+| File | What it holds | Page |
+|---|---|---|
+| `reports/decisions.md` | every OK Rohan gave, with the date | 02 |
+| `reports/ideas.md` | at most 5 testable rules a night, each with its source, reason and the fees it must beat | 03 |
+| `reports/trials.csv` | every test run, pass or fail | 04 |
+| `reports/winners.csv` | only the rules that passed every gate | 05 |
+| `reports/lessons.md`, `reports/weekly.md` | one lesson a night; the Sunday challenger and its verdict | 06 |
+| `reports/brief.md` | the 07:30 ET brief, with the one decision it needs from Rohan | 09 |
+
+The other files in `reports/` are generated and git-ignored. Night-shift sessions start on a fresh copy of the project, so they commit and push these files before they end. Otherwise the count of tries is lost.
+
+## Walls
+
+`.claude/settings.json` blocks Claude's file tools from reading `.env` and `secrets/` and from editing `risk/`. These rules stop the file tools, not shell commands, so they are a guard rail, not a vault. The real protection is that no key is stored in the project. Never work around a deny rule, and never edit `.claude/settings.json` without Rohan's OK in chat.
+
+## Working rules
+
+- Never name the sportsbook that `REFERENCE_BOOKS` excludes, in any file. No Philadelphia featured example in docs. No build dates in docs; logs such as `decisions.md` and `trials.csv` carry dates. No model IDs in repo files; agent cards use `model: inherit`.
+- Never force-push. Never run `pkill -f`. Never log in to fcp.news. Don't open pull requests unless Rohan asks.
+- Never put backticked commands in unquoted shell heredocs.
+
+## Build progress
+
+The desk is built one page at a time, and each page needs Rohan's OK before the next one starts.
+
+- [x] 01 Questions and plan
+- [x] 02 This file, the deny rules and the decisions log
+- [ ] 03 Research agent
+- [ ] 04 Quant agent and the exam
+- [ ] 05 Skeptic agent
+- [ ] 06 Coach agent
+- [ ] 07 Risk wall
+- [ ] 08 Paper engine
+- [ ] 09 Night shift
+- [ ] 10 Stress test and final check
