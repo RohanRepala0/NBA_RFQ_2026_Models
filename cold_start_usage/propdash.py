@@ -34,6 +34,8 @@ from .schedule import et_date
 from .storage import to_naive_utc, utcnow
 
 OUT_DIR = config.DATA_DIR / "propdash"
+INJURY_STATUSES = ("Out", "Doubtful", "Questionable", "Probable")
+INJURY_MIN_MPG = 20.0
 SNAP_DIR = OUT_DIR / "snapshots"
 BOX_DIR = config.DATA_DIR / "replay" / "sgo"
 TEMPLATE = config.REPO_DIR / "prop_dashboard" / "index.html"
@@ -365,6 +367,40 @@ def load_matchups(d: date, out_dir: Path = OUT_DIR) -> dict:
     return json.loads(f.read_text()) if f.exists() else {}
 
 
+def load_injuries(d: date, out_dir: Path = OUT_DIR) -> dict | None:
+    """The official injury report as Court AI stored it (facts only), saved by hand before a run."""
+    f = out_dir / f"injuries_{d.isoformat()}.json"
+    return json.loads(f.read_text()) if f.exists() else None
+
+
+def injury_notices(inj: dict, props: list[dict], logs: pd.DataFrame) -> list[str]:
+    """Report statuses for the players shown, then teammates listed Out, Doubtful or Questionable
+    who play INJURY_MIN_MPG+ minutes, with how many of the team's last 10 games they missed."""
+    from .venues import name_key
+    shown = {name_key(r["player"]): r["team"] for r in props if r.get("player")}
+    listed = [p for p in inj.get("players", []) if p.get("status") in INJURY_STATUSES]
+    head = f"Official NBA injury report ({inj.get('report_time', 'time not given')}, via Court AI):"
+    hit = [p for p in listed if name_key(p["name"]) in shown]
+    out = [head + (" of the players shown, " + "; ".join(f"{p['name']} ({p['team']}) is {p['status']}" for p in hit) + "."
+                   if hit else " none of the players shown is listed.")]
+    played = logs[logs.played.fillna(False).astype(bool)] if len(logs) else logs
+    mates = []
+    for p in listed:
+        if (p["team"] not in set(shown.values()) or p["status"] == "Probable" or name_key(p["name"]) in shown
+                or (p.get("mpg") or 0) < INJURY_MIN_MPG):
+            continue
+        games = (logs[logs.team == p["team"]].drop_duplicates("event_id").sort_values("starts_at").event_id.tail(10)
+                 if len(logs) else pd.Series(dtype=str))
+        were = set(played[played.player_name.map(name_key) == name_key(p["name"])].event_id) if len(played) else set()
+        missed = sum(g not in were for g in games)
+        mates.append(f"{p['name']} ({p['team']}, {p['status']}, {p['mpg']:.1f} min, missed {missed} of {len(games)})")
+    if mates:
+        out.append(f"Teammates of shown players listed Out, Doubtful or Questionable who average {INJURY_MIN_MPG:.0f}+ "
+                   "minutes: " + "; ".join(mates) + ". Missed counts are of the team's last 10 games in our box "
+                   "scores; hit rates from games they played may not carry over.")
+    return out
+
+
 def build(d: date, events: list[dict], ts: datetime, venue_q: pd.DataFrame, logs: pd.DataFrame,
           snapshots: list[dict] | None = None, matchups: dict | None = None,
           focus: tuple[str, str] = ("Austin Reaves", "assists"), sources: list[dict] | None = None,
@@ -453,7 +489,7 @@ def build(d: date, events: list[dict], ts: datetime, venue_q: pd.DataFrame, logs
         matchup = ({"status": "ok", **m} if m else
                    {"status": "not_loaded", "note": "Matchup context was loaded for a few players only."})
         details[rid] = {"card": card, "books": books, "matchup": matchup,
-                        "history": line_history(snapshots, ev, pid, stat, c["book"], c["side"])}
+                        "history": line_history(snapshots, ev, pid, stat, c["book"], c["side"], c["line"])}
 
     focus_id = None
     if focus_rows:
@@ -481,7 +517,7 @@ def build(d: date, events: list[dict], ts: datetime, venue_q: pd.DataFrame, logs
         "schema": 1,
         "source": "Own data",
         "source_detail": "SportsGameOdds per-book quotes, Kalshi and Polymarket US public prices, "
-                         "box scores, and Court AI matchup facts",
+                         "box scores, and Court AI matchup and injury-report facts",
         "connected": True,
         "tools_run_at": as_of,
         "as_of": as_of,
@@ -519,7 +555,10 @@ def build(d: date, events: list[dict], ts: datetime, venue_q: pd.DataFrame, logs
     }
 
 
-def line_history(snapshots: list[dict], ev: str, pid: str, stat: str, book: str, side: str) -> dict:
+def line_history(snapshots: list[dict], ev: str, pid: str, stat: str, book: str, side: str,
+                 line: float | None = None) -> dict:
+    """One book's quote over today's snapshots. Sportsbooks: their main line, which can move.
+    Kalshi and Polymarket US list a ladder, so with `line` they are followed at that rung."""
     points = []
     for s in snapshots:
         if book in VENUES:
@@ -527,6 +566,8 @@ def line_history(snapshots: list[dict], ev: str, pid: str, stat: str, book: str,
             if vq.empty:
                 continue
             hit = vq[(vq.event_id == ev) & (vq.player_id == pid) & (vq.stat == stat) & (vq.book == book) & (vq.side == side)]
+            if line is not None:
+                hit = hit[(hit.line - line).abs() < 1e-9]
             hit = hit.sort_values("odds_american", ascending=False).head(1)
         else:
             sq = sgo_quotes([e for e in s["events"] if e.get("eventID") == ev], s["ts"])
@@ -603,8 +644,13 @@ def run(d: date, fetch: bool = True, client=None, fetchers=None, focus=("Austin 
     matchups = load_matchups(d)
     sources.append({"name": "Court AI matchup", "status": "ok" if matchups else "not_loaded",
                     "note": f"{len(matchups)} player markets" if matchups else "not loaded"})
+    inj = load_injuries(d)
+    sources.append({"name": "Injury report", "status": "ok" if inj else "not_loaded",
+                    "note": f"official, {inj.get('report_time')}" if inj else "not loaded"})
     sources.append({"name": "Line history", "status": "ok", "note": f"{len(snaps)} snapshot{'s' if len(snaps) != 1 else ''} today"})
     snap = build(d, events, ts, venue_q, logs, snaps, matchups, focus, sources, errors)
+    if inj:
+        snap["notices"] += [{"level": "info", "text": t} for t in injury_notices(inj, snap["props"]["rows"], logs)]
     (OUT_DIR / f"data_{d.isoformat()}.json").write_text(json.dumps(snap, default=_iso))
     render(snap)
     return snap

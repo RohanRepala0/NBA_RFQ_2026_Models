@@ -147,3 +147,32 @@ def test_snapshots_are_appended_never_rewritten(tmp_path):
     assert [s["ts"] for s in snaps] == [FETCHED, FETCHED + timedelta(minutes=5)]
     h = pdh.line_history(snaps, EVENT_ID, "BAM_ADEBAYO_1_NBA", "points", "kalshi", "over")
     assert h["status"] == "ok" and len(h["points"]) == 1
+
+
+def test_line_history_follows_the_shown_rung_on_a_venue_ladder(tmp_path):
+    ev = synthetic_event()
+    rung = lambda line, price: {"event_id": EVENT_ID, "player_id": "BAM_ADEBAYO_1_NBA", "stat": "points",  # noqa: E731
+                                "side": "over", "book": "kalshi", "line": line, "odds_american": price, "quote_ts": FETCHED}
+    d = date(2026, 10, 21)
+    pdh.save_snapshot(d, FETCHED, [ev], pd.DataFrame([rung(18.5, -105), rung(24.5, 310)]), snap_dir=tmp_path)
+    pdh.save_snapshot(d, FETCHED + timedelta(minutes=5), [ev], pd.DataFrame([rung(18.5, -120), rung(24.5, 290)]),
+                      snap_dir=tmp_path)
+    snaps = pdh.load_snapshots(d, snap_dir=tmp_path)
+    h = pdh.line_history(snaps, EVENT_ID, "BAM_ADEBAYO_1_NBA", "points", "kalshi", "over", 18.5)
+    assert [(p["line"], p["price"]) for p in h["points"]] == [(18.5, -105), (18.5, -120)]
+
+
+def test_injury_notices_name_shown_players_and_teammates_who_missed_games():
+    logs = pd.DataFrame([{"team": "LAL", "event_id": f"g{i}", "starts_at": pd.Timestamp("2026-12-01") + pd.Timedelta(days=i),
+                          "player_name": n, "played": True}
+                         for i in range(12) for n in (["Austin Reaves"] + (["Luka Doncic"] if i < 9 else []))])
+    inj = {"report_time": "11:00 AM ET", "players": [
+        {"name": "Luka Doncic", "team": "LAL", "status": "Out", "mpg": 35.9},
+        {"name": "Adou Thiero", "team": "LAL", "status": "Out", "mpg": 9.4},          # under the minutes bar
+        {"name": "Joel Embiid", "team": "PHI", "status": "Out", "mpg": 31.8},         # no shown player on PHI
+        {"name": "Austin Reaves", "team": "LAL", "status": "Questionable", "mpg": 34.0}]}
+    out = pdh.injury_notices(inj, [{"player": "Austin Reaves", "team": "LAL"}], logs)
+    assert "Austin Reaves (LAL) is Questionable" in out[0]
+    assert len(out) == 2 and "Luka Doncic (LAL, Out, 35.9 min, missed 3 of 10)" in out[1]
+    assert "Thiero" not in out[1] and "Embiid" not in out[1]
+    assert "none of the players shown" in pdh.injury_notices({"players": []}, [{"player": "X", "team": "LAL"}], logs)[0]
