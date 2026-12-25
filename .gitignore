@@ -15,6 +15,7 @@ data/history/*.log
 reports/*
 !reports/decisions.md
 !reports/ideas.md
+!reports/playbook.md
 !reports/trials.csv
 !reports/winners.csv
 !reports/lessons.md

@@ -36,6 +36,7 @@ The desk's limits: no new tickets after a $100 loss in a day (2%), and a full st
 | File | What it holds | Page |
 |---|---|---|
 | `reports/decisions.md` | every OK Rohan gave, with the date | 02 |
+| `reports/playbook.md` | what the Research agent hunts for, and the luck bar in numbers | 03 |
 | `reports/ideas.md` | at most 5 testable rules a night, each with its source, reason and the fees it must beat | 03 |
 | `reports/trials.csv` | every test run, pass or fail | 04 |
 | `reports/winners.csv` | only the rules that passed every gate | 05 |
@@ -60,7 +61,7 @@ The desk is built one page at a time, and each page needs Rohan's OK before the 
 
 - [x] 01 Questions and plan
 - [x] 02 This file, the deny rules and the decisions log
-- [ ] 03 Research agent
+- [x] 03 Research agent (`.claude/agents/research.md`, `reports/playbook.md`, first night in `reports/ideas.md`)
 - [ ] 04 Quant agent and the exam
 - [ ] 05 Skeptic agent
 - [ ] 06 Coach agent

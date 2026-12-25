@@ -156,6 +156,7 @@ cold_start_usage/
                    #   player-game and stat, capped quarter-Kelly sizing
   kalshi.py        # read-only Kalshi market data (KXNBAPTS / REB / AST), order books in batches, 429 backoff
   polymarket_us.py # read-only Polymarket US gateway: games, player props, books, settlements
+  crossvenue.py    # read-only: the same contract on both venues at a 10-contract fill (gaps, arbitrage)
   polymarket.py    # read-only polymarket.com (reference price only: close-only for US persons)
   venues.py        # the venue scan: read, map to game and roster, decide, log
   kalshi_history.py# Kalshi's archive of settled markets + 1-minute candles (backtest input)
