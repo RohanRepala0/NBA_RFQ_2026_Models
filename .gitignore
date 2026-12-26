@@ -18,6 +18,7 @@ reports/*
 !reports/playbook.md
 !reports/trials.csv
 !reports/winners.csv
+!reports/verdicts.csv
 !reports/lessons.md
 !reports/weekly.md
 !reports/brief.md

@@ -40,6 +40,7 @@ The desk's limits: no new tickets after a $100 loss in a day (2%), and a full st
 | `reports/ideas.md` | at most 5 testable rules a night, each with its source, reason and the fees it must beat | 03 |
 | `reports/trials.csv` | every test run, pass or fail, and each exam's registration | 04 |
 | `lab/data/exam/` | both venues' books before each tip, recorded by the daily job, and settlements | 04 |
+| `reports/verdicts.csv` | the Skeptic's ACCEPTED, REJECTED or REGISTERED for every trial, with the file and line | 05 |
 | `reports/winners.csv` | only the rules that passed every gate | 05 |
 | `reports/lessons.md`, `reports/weekly.md` | one lesson a night; the Sunday challenger and its verdict | 06 |
 | `reports/brief.md` | the 07:30 ET brief, with the one decision it needs from Rohan | 09 |
@@ -64,7 +65,7 @@ The desk is built one page at a time, and each page needs Rohan's OK before the 
 - [x] 02 This file, the deny rules and the decisions log
 - [x] 03 Research agent (`.claude/agents/research.md`, `reports/playbook.md`, first night in `reports/ideas.md`)
 - [x] 04 Quant agent and the exam (`.claude/agents/quant.md`, `lab/`, `reports/trials.csv`; R1's exam registered)
-- [ ] 05 Skeptic agent
+- [x] 05 Skeptic agent (`.claude/agents/skeptic.md`, `lab/skeptic.py`, `reports/verdicts.csv`)
 - [ ] 06 Coach agent
 - [ ] 07 Risk wall
 - [ ] 08 Paper engine
