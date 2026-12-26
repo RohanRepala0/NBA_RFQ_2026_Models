@@ -185,7 +185,10 @@ S.details = S.details || {};
 S.games = S.games || [];
 const GAMES = Object.fromEntries(S.games.map(g => [g.id, g]));
 const PROPS = Object.fromEntries(S.props.rows.map(r => [r.id, r]));
-const HAS_CA = S.props.rows.some(r => (r.ca_min && typeof r.ca_min.min === 'number') || typeof r.ca_score === 'number');
+/* Each Court AI column shows only when some row has that read, so a slate with minutes but no matchup scores shows no column of dashes. */
+const HAS_CA_MIN = S.props.rows.some(r => r.ca_min && typeof r.ca_min.min === 'number');
+const HAS_CA_SCORE = S.props.rows.some(r => typeof r.ca_score === 'number');
+const caShown = k => (k !== 'mins' || HAS_CA_MIN) && (k !== 'mscore' || HAS_CA_SCORE);
 
 /* ---------- formatting ---------- */
 const isNum = v => typeof v === 'number' && isFinite(v);
@@ -212,6 +215,11 @@ const shortDate = s => {
 };
 const sideName = s => s === 'over' ? 'Over' : s === 'under' ? 'Under' : (s || '');
 const gameLabel = id => { const g = GAMES[id]; return g ? g.away + ' @ ' + g.home : null; };
+/* Prices were read before tip, so once a game's tip time passes on the viewer's clock its rows can't be had: drop them. */
+const tipped = id => { const g = GAMES[id]; const t = g && g.start ? Date.parse(g.start) : NaN; return isFinite(t) && t <= Date.now(); };
+const pregame = rows => rows.filter(r => !tipped(r.game_id));
+const useClock = () => { const [t, setT] = useState(Date.now()); useEffect(() => { const i = setInterval(() => setT(Date.now()), 60000); return () => clearInterval(i); }, []); return t; };
+const Tipped = ({n}) => n ? html`<p className="note">${n} ${n === 1 ? 'row from a game that has' : 'rows from games that have'} started ${n === 1 ? 'is' : 'are'} hidden.</p>` : null;
 const pickKey = r => [r.game_id, r.player, r.market, r.side, r.line, r.book].join('|');
 const hrv = (r, k) => isNum(r.hr?.[k]?.pct) ? r.hr[k].pct : null;
 const niceCeil = v => { const p = 10 ** Math.floor(Math.log10(v)); for (const s of [1, 2, 2.5, 5, 10]) if (s * p >= v) return s * p; return 10 * p; };
@@ -283,7 +291,7 @@ function Header() {
     : null;
   const notes = S.notices || [];
   return html`${parts ? html`<p className="meta">${parts}</p>` : null}
-    ${notes.length ? html`<div className="notices">${notes.map((n, i) => html`<p key=${i} className=${'notice ' + (n.level || 'info')}>${n.text}${n.link ? html` <a href=${n.link.href} target="_blank" rel="noopener">${n.link.text}</a>` : null}</p>`)}</div>` : null}`;
+    ${notes.length ? html`<div className="notices">${notes.map((n, i) => n.more ? html`<details key=${i} className="about notice"><summary>${n.text}</summary><p>${n.more}</p></details>` : html`<p key=${i} className=${'notice ' + (n.level || 'info')}>${n.text}${n.link ? html` <a href=${n.link.href} target="_blank" rel="noopener">${n.link.text}</a>` : null}</p>`)}</div>` : null}`;
 }
 
 /* ---------- props view ---------- */
@@ -322,7 +330,7 @@ function Controls({q, setQ, side, setSide, sort, setSort, wide}) {
     </div>
     ${wide ? null : html`<span className="sortbox"><label htmlFor="sort">Sort</label>
       <select id="sort" value=${sort.key} onChange=${e => setSort({key: e.target.value, dir: defDir(e.target.value)})}>
-        ${COLS.filter(c => c[2] !== false && (HAS_CA || (c[0] !== 'mins' && c[0] !== 'mscore'))).map(([k, t]) => html`<option key=${k} value=${k}>${t}</option>`)}
+        ${COLS.filter(c => c[2] !== false && caShown(c[0])).map(([k, t]) => html`<option key=${k} value=${k}>${t}</option>`)}
       </select>
       <button className="dir" onClick=${() => setSort({...sort, dir: sort.dir === 'asc' ? 'desc' : 'asc'})}
         aria-label=${'Sorted ' + (sort.dir === 'asc' ? 'low to high' : 'high to low') + '. Reverse the order'}>${sort.dir === 'asc' ? '↑' : '↓'}</button></span>`}
@@ -330,8 +338,7 @@ function Controls({q, setQ, side, setSide, sort, setSort, wide}) {
 }
 
 function PropTable({rows, sort, setSort, open, isPicked, toggle}) {
-  const hasCA = HAS_CA;
-  const cols = hasCA ? COLS : COLS.filter(c => c[0] !== 'mins' && c[0] !== 'mscore');
+  const cols = COLS.filter(c => caShown(c[0]));
   const th = ([k, t, sortable, tip]) => {
     const cls = NUMCOL.has(k) ? 'num' : '';
     if (sortable === false) return html`<th key=${k} className=${cls}>${t}</th>`;
@@ -351,8 +358,8 @@ function PropTable({rows, sort, setSort, open, isPicked, toggle}) {
       <td className="num"><${HR} h=${r.hr?.l5}/></td>
       <td className="num"><${HR} h=${r.hr?.l10}/></td>
       <td className="num"><${HR} h=${r.hr?.l20}/></td>
-      ${hasCA ? html`<td className="num" title=${isNum(r.min_l10) ? 'Our L10 average: ' + r.min_l10.toFixed(1) + ' min' : undefined}>${r.ca_min ? fn(r.ca_min.min) : NA}</td>
-      <td className="num">${fsc(r.ca_score)}${r.ca_low ? html`<span className="sub">low confidence</span>` : null}</td>` : null}
+      ${HAS_CA_MIN ? html`<td className="num" title=${isNum(r.min_l10) ? 'Our L10 average: ' + r.min_l10.toFixed(1) + ' min' : undefined}>${r.ca_min ? fn(r.ca_min.min) : NA}</td>` : null}
+      ${HAS_CA_SCORE ? html`<td className="num">${fsc(r.ca_score)}${r.ca_low ? html`<span className="sub">low confidence</span>` : null}</td>` : null}
       <td><${Save} on=${isPicked(r)} toggle=${() => toggle(r)} label=${r.player}/></td>
       <td className="go"><${Chevron}/></td>
     </tr>`)}</tbody></table></div>`;
@@ -382,19 +389,24 @@ function Focus({open}) {
 
 const PAGE_ROWS = 50;
 function PropsView({q, setQ, side, setSide, sort, setSort, open, isPicked, toggle, wide}) {
-  const all = S.props.rows;
+  const clock = useClock();
+  const all = useMemo(() => pregame(S.props.rows), [clock]);
+  const onSide = r => side === 'all' || r.side === side;
+  const gone = S.props.rows.filter(onSide).length - all.filter(onSide).length;
   const [limit, setLimit] = useState(PAGE_ROWS);
   useEffect(() => setLimit(PAGE_ROWS), [q, side, sort.key, sort.dir]);
   const needle = q.trim().toLowerCase();
   const matches = r => !needle || [r.player, r.team, r.opponent, r.market, r.book, gameLabel(r.game_id)].some(v => v && String(v).toLowerCase().includes(needle));
-  const rows = useMemo(() => sortRows(all.filter(matches).filter(r => side === 'all' || r.side === side), sort), [q, side, sort]);
+  const rows = useMemo(() => sortRows(all.filter(matches).filter(r => side === 'all' || r.side === side), sort), [all, q, side, sort]);
   const shown = rows.slice(0, limit);
   return html`
     ${all.length ? html`<${Controls} q=${q} setQ=${setQ} side=${side} setSide=${setSide} sort=${sort} setSort=${setSort} wide=${wide}/>` : null}
     <${Focus} open=${open}/>
     ${S.props.caution ? html`<p className="note">${S.props.caution}</p>` : null}
     ${S.connected ? html`<${Note} s=${S.props}/>` : null}
-    ${S.props.status === 'ok' && !all.length ? html`<p className="status empty"><strong>No props on this slate</strong><span>${S.props.note || 'No overs or unders cleared the filters.'}</span></p>` : null}
+    <${Tipped} n=${gone}/>
+    ${gone && !all.length ? html`<p className="status empty"><strong>Every game on this list has started</strong><span>Its prices were read before tip. Ask Claude to load the next slate.</span></p>` : null}
+    ${S.props.status === 'ok' && !S.props.rows.length ? html`<p className="status empty"><strong>No props on this slate</strong><span>${S.props.note || 'No overs or unders cleared the filters.'}</span></p>` : null}
     ${all.length && !rows.length ? html`<p className="status empty"><strong>No props match</strong><span>Clear the search or switch sides.</span></p>` : null}
     ${shown.length ? (wide ? html`<${PropTable} rows=${shown} sort=${sort} setSort=${setSort} open=${open} isPicked=${isPicked} toggle=${toggle}/>`
                           : html`<${PropCards} rows=${shown} open=${open} isPicked=${isPicked} toggle=${toggle}/>`) : null}
@@ -563,11 +575,13 @@ const VIEWS = {
 };
 
 function ListView({k, isPicked, toggle}) {
+  useClock();
   const v = VIEWS[k], data = S.views[v.key] || {status: 'not_loaded', rows: []};
-  const rows = data.rows || [];
+  const rows = pregame(data.rows || []), gone = (data.rows || []).length - rows.length;
   return html`<div className="sech"><h2>${v.title}</h2><${AsOf} v=${data.as_of}/></div>
     <${Note} s=${data}/>
-    ${data.status === 'ok' && !rows.length ? html`<p className="status empty"><strong>None on this slate</strong><span>Nothing cleared the filters.</span></p>` : null}
+    <${Tipped} n=${gone}/>
+    ${data.status === 'ok' && !rows.length ? html`<p className="status empty"><strong>${gone ? 'None before tip' : 'None on this slate'}</strong><span>${gone ? 'Every game with a row here has started.' : 'Nothing cleared the filters.'}</span></p>` : null}
     ${rows.length ? html`<div className="scroll"><table className="stack">
       <thead><tr>${v.cols.map(c => html`<th key=${c}>${c}</th>`)}${v.pick ? html`<th><span className="sr">Save</span></th>` : null}</tr></thead>
       <tbody>${rows.map((r, i) => html`<tr key=${r.id || i}>${v.cells(r).map((c, j) => html`<td key=${j} data-l=${v.cols[j]}>${c}</td>`)}
@@ -617,12 +631,13 @@ const fromHash = () => {
   const out = {};
   if (TABS.some(x => x[0] === t)) out.tab = t;
   if (['over', 'under', 'all'].includes(side)) out.side = side;
-  if (SORTS[key]) out.sort = {key, dir: dir === 'asc' ? 'asc' : 'desc'};
+  if (SORTS[key] && caShown(key)) out.sort = {key, dir: dir === 'asc' ? 'asc' : 'desc'};   // no sorting by a hidden column
   return out;
 };
 const toHash = (tab, side, sort) => tab === 'props' ? ['props', side, sort.key, sort.dir].join('.') : tab;
 
 function App({init}) {
+  useClock();                        // re-render each minute so tab counts drop games that tip
   const h0 = fromHash();
   const [tab, setTab] = useState(() => h0.tab || init.tab || 'props');
   const [q, setQ] = useState(init.q || '');
@@ -648,8 +663,8 @@ function App({init}) {
     const k = pickKey(r);
     setPicks(keys.has(k) ? picks.filter(p => p.key !== k) : [...picks, {key: k, player: r.player, team: r.team, opponent: r.opponent, game_id: r.game_id, game: gameLabel(r.game_id), market: r.market, side: r.side, line: r.line, book: r.book, price: r.price, as_of: r.as_of || S.as_of || null, saved_at: new Date().toISOString()}]);
   };
-  const count = k => k === 'props' ? (S.props.status === 'ok' ? S.props.rows.length : '') : k === 'picks' ? picks.length
-    : ((S.views[VIEWS[k].key] || {}).status === 'ok' ? (S.views[VIEWS[k].key].rows || []).length : '');
+  const count = k => k === 'props' ? (S.props.status === 'ok' ? pregame(S.props.rows).length : '') : k === 'picks' ? picks.length
+    : ((S.views[VIEWS[k].key] || {}).status === 'ok' ? pregame(S.views[VIEWS[k].key].rows || []).length : '');
   const open = openId ? PROPS[openId] : null;
   const problems = (S.plan?.tools || []).filter(t => t.status !== 'ok');
   return html`
@@ -663,7 +678,7 @@ function App({init}) {
     ${open ? html`<${Detail} row=${open} close=${closeDetail} picked=${isPicked(open)} toggle=${() => toggle(open)}/>` : null}
     <footer>
       <p>${S.source_detail ? 'Data from ' + S.source_detail + (S.tools_run_at ? ', read ' + when(S.tools_run_at) : '') + '. ' : ''}Nothing here is advice.</p>
-      ${problems.length ? html`<ul>${problems.map(t => html`<li key=${t.name}>${t.name}: ${statusLabel(t.status).toLowerCase()}${t.note ? ', ' + t.note : ''}</li>`)}</ul>` : null}
+      ${problems.length ? html`<ul>${problems.map(t => html`<li key=${t.name}>${t.name}: ${statusLabel(t.status).toLowerCase()}${t.note && t.note.toLowerCase() !== statusLabel(t.status).toLowerCase() ? ', ' + t.note : ''}</li>`)}</ul>` : null}
     </footer>`;
 }
 

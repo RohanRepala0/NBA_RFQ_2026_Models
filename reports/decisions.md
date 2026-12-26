@@ -17,3 +17,7 @@ Every OK Rohan gave the trading desk, oldest first. Entries are added, never edi
   - The exam runs forward on games from 2026-12-26.
   - A rule must beat both "don't bet" and "bet every candidate at the price".
   - The desk's files in `reports/` are committed.
+
+## 2026-12-26
+
+- Prop page refresh: spend about 300 SportsGameOdds objects. That is about 290 to rebuild the box score cache from Nov 15 to Dec 25, so the page has L5, L10 and L20 hit rates, plus about 8 for the slate read.

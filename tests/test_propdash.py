@@ -203,3 +203,14 @@ def test_courtai_reads_attach_by_name_and_say_what_they_are():
     assert items[1]["value"] == "37 (30-41)" and "made 4:58 PM ET" in items[1]["label"]
     assert "38 if Jamal Murray sits" in items[1]["note"] and "late scratch" in items[1]["note"]
     assert pdh.courtai_row({}, "Nikola Jokic", "assists") == {"ca_score": None, "ca_low": False, "ca_min": None}
+
+
+def test_footer_names_only_the_sources_that_loaded():
+    from cold_start_usage.propdash import source_detail
+    src = [{"name": "SportsGameOdds odds", "status": "ok"}, {"name": "Kalshi", "status": "ok"},
+           {"name": "Polymarket US", "status": "error"}, {"name": "Box scores", "status": "ok"},
+           {"name": "Court AI matchup", "status": "not_loaded"}, {"name": "Injury report", "status": "ok"}]
+    assert source_detail(src, {"minutes": {"A": {}}, "scores": {}}) == (
+        "SportsGameOdds per-book quotes, Kalshi public prices, box scores, Court AI's minutes read and "
+        "the official injury report via Court AI")
+    assert source_detail([], None) == "no sources"

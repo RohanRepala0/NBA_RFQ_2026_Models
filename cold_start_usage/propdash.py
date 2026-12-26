@@ -469,6 +469,31 @@ def injury_notices(inj: dict, props: list[dict], logs: pd.DataFrame) -> list[str
     return out
 
 
+def _and(parts: list[str]) -> str:
+    return parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
+
+
+def source_detail(sources: list[dict] | None, courtai: dict | None) -> str:
+    """The footer's "Data from ...": only the sources this run actually loaded."""
+    ok = {s["name"] for s in (sources or []) if s.get("status") == "ok"}
+    if sources is None:                                   # built without a source list (tests): name them all
+        ok = {"SportsGameOdds odds", "Kalshi", "Polymarket US", "Box scores", "Court AI matchup", "Injury report"}
+    ca = courtai or {}
+    parts = ["SportsGameOdds per-book quotes"] if "SportsGameOdds odds" in ok else []
+    venues = [v for v in ("Kalshi", "Polymarket US") if v in ok]
+    if venues:
+        parts.append(_and(venues) + " public prices")
+    if "Box scores" in ok:
+        parts.append("box scores")
+    court = [t for t, on in (("matchup facts", "Court AI matchup" in ok), ("matchup scores", bool(ca.get("scores"))),
+                             ("minutes read", bool(ca.get("minutes")))) if on]
+    if court:
+        parts.append("Court AI's " + _and(court))
+    if "Injury report" in ok:
+        parts.append("the official injury report via Court AI")
+    return _and(parts) if parts else "no sources"
+
+
 def build(d: date, events: list[dict], ts: datetime, venue_q: pd.DataFrame, logs: pd.DataFrame,
           snapshots: list[dict] | None = None, matchups: dict | None = None,
           focus: tuple[str, str] = ("Austin Reaves", "assists"), sources: list[dict] | None = None,
@@ -604,8 +629,7 @@ def build(d: date, events: list[dict], ts: datetime, venue_q: pd.DataFrame, logs
     return {
         "schema": 1,
         "source": "Own data",
-        "source_detail": "SportsGameOdds per-book quotes, Kalshi and Polymarket US public prices, "
-                         "box scores, and Court AI matchup facts, injury report, matchup scores and minutes read",
+        "source_detail": source_detail(sources, courtai),
         "connected": True,
         "tools_run_at": as_of,
         "as_of": as_of,
@@ -748,7 +772,12 @@ def run(d: date, fetch: bool = True, client=None, fetchers=None, focus=("Austin 
                                  f"minutes reads") if courtai else "not loaded"})
     snap = build(d, events, ts, venue_q, logs, snaps, matchups, focus, sources, errors, courtai, inj)
     if inj:
-        snap["notices"] += [{"level": "info", "text": t} for t in injury_notices(inj, snap["props"]["rows"], logs)]
+        shown, *mates = injury_notices(inj, snap["props"]["rows"], logs)
+        snap["notices"].append({"level": "info", "text": shown})
+        for t in mates:                       # a long list: one line on the page, the list behind it
+            n = t.count(" min, missed ")
+            snap["notices"].append({"level": "info", "more": t, "text": f"{n} teammate{'s' if n != 1 else ''} of shown "
+                                    f"players listed Out, Doubtful or Questionable"})
     (OUT_DIR / f"data_{d.isoformat()}.json").write_text(json.dumps(snap, default=_iso))
     render(snap)
     return snap
