@@ -42,6 +42,9 @@ MIN_TRADES = 100
 REPRODUCE_PP = 1.0               # percentage points of return a re-run may differ by
 VERDICTS = config.REPO_DIR / "reports" / "verdicts.csv"
 WINNERS = config.REPO_DIR / "reports" / "winners.csv"
+LESSONS = config.REPO_DIR / "reports" / "lessons.md"          # the Coach's logs: only ever added to
+PROMOTIONS = config.REPO_DIR / "reports" / "promotions.csv"
+WEEKLY = config.REPO_DIR / "reports" / "weekly.md"
 VERDICT_COLUMNS = ["trial_id", "checked_utc", "verdict", "reasons", "evidence", "tries_counted", "luck_bar"]
 WINNER_COLUMNS = ["rule", "trial_id", "checked_utc", "code", "code_sha256", "trades", "roi_after_costs", "t_stat", "luck_bar"]
 
@@ -87,7 +90,7 @@ def regrade(rule: str) -> dict:
     mod = importlib.import_module(exam.RULES[rule]["module"])
     values = exam._cached_settlements()
     out = {"trades": 0, "staked": 0.0, "pnl": 0.0, "unsettled": 0, "cost_errors": [], "after_tip": []}
-    for path in books.one_per_game(books.reads(start=exam.EXAM_START)):
+    for path in books.one_per_game(books.reads(start=exam.exam_start(rule))):
         doc = books.load(path)
         if not doc["minutes_before_tip"] > 0 or not doc["read_utc"] < doc["tip_utc"]:
             out["after_tip"].append(path.name)
@@ -271,7 +274,7 @@ def main() -> int:
         return 0
     rows = trials.rows()
     print(f"{tries(rows)} tries logged; luck bar {luck_bar(tries(rows)):.2f}")
-    for p in append_only(trials.TRIALS) + (append_only(VERDICTS) if VERDICTS.exists() else []):
+    for p in [q for f in (trials.TRIALS, VERDICTS, LESSONS, WEEKLY, PROMOTIONS) if f.exists() for q in append_only(f)]:
         print(f"PROBLEM: {p}")
     new = review(write=a.write)
     for v in new:

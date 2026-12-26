@@ -15,12 +15,13 @@ import csv
 import importlib
 import math
 import random
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pandas as pd
 
 from cold_start_usage import config
+from cold_start_usage.schedule import et_date
 from cold_start_usage.storage import utcnow
 
 from . import books, trials
@@ -38,6 +39,21 @@ def module_path(rule: str) -> Path:
 def registration(rule: str, path: Path | None = None) -> dict | None:
     regs = [r for r in trials.rows(path) if r["rule"] == rule and r["stage"] == "exam-registered"]
     return regs[-1] if regs else None
+
+
+def exam_start(rule: str, path: Path | None = None) -> date:
+    """The first game date of a rule's exam: the day after its registration (US Eastern), never before
+    EXAM_START. Read from the registration row, which can't be edited, so a rule is examined only on
+    games that were unplayed when it was written: nothing a practice run, a graded ticket or a
+    lesson showed can be in its exam. R1, registered on Dec 25, starts on Dec 26."""
+    reg = registration(rule, path)
+    if not reg:
+        return EXAM_START
+    try:
+        logged = datetime.strptime(reg["logged_utc"], "%Y-%m-%d %H:%M:%S")
+    except ValueError:
+        raise SystemExit(f"{rule}'s registration {reg['trial_id']} has no time logged, so its exam has no start") from None
+    return max(EXAM_START, et_date(logged) + timedelta(days=1))
 
 
 def already_scored(rule: str, path: Path | None = None) -> bool:
@@ -140,12 +156,12 @@ def status(rule: str, now: datetime) -> dict:
     reg = registration(rule)
     spec = RULES[rule]
     path = module_path(rule)
-    games = books.one_per_game(books.reads(start=EXAM_START))
+    games = books.one_per_game(books.reads(start=exam_start(rule)))
     found = run(rule, games) if games else pd.DataFrame()
     ended = len(found) >= spec["end_tickets"] or now.date() > spec["end_date"]
     return {"rule": rule, "practice": spec.get("practice", ""), "registered": reg["trial_id"] if reg else None,
             "file_matches_registration": bool(reg) and reg["code_sha256"] == trials.sha256(path),
-            "games_recorded": len(games), "tickets_so_far": len(found),
+            "exam_from": str(exam_start(rule)), "games_recorded": len(games), "tickets_so_far": len(found),
             "ends": f"{spec['end_tickets']} tickets or {spec['end_date']}", "ended": ended,
             "scored": already_scored(rule)}
 
@@ -160,14 +176,14 @@ def score(rule: str, now: datetime) -> dict:
         raise SystemExit(f"{rule}'s exam was already scored; an exam is never retaken")
     if not s["ended"]:
         raise SystemExit(f"{rule}'s exam ends at {s['ends']}; it has {s['tickets_so_far']} tickets so far")
-    found = run(rule, books.one_per_game(books.reads(start=EXAM_START)))
+    found = run(rule, books.one_per_game(books.reads(start=exam_start(rule))))
     pairs = set(zip(found.yes_venue, found.yes_ticker)) | set(zip(found.no_venue, found.no_ticker))
     graded = grade(found, fetch_settlements(pairs))
     st = stats(graded)
     lo, hi = st["range_95"]
     row = trials.append({
         "logged_utc": f"{now:%Y-%m-%d %H:%M:%S}", "rule": rule, "variant": "as registered", "stage": "exam",
-        "data": f"{s['games_recorded']} games from {EXAM_START}, read closest to 15 minutes before tip",
+        "data": f"{s['games_recorded']} games from {s['exam_from']}, read closest to 15 minutes before tip",
         "trades": st["trades"], "roi_after_costs": _pct(st["roi"]), "range_95": f"{_pct(lo)} to {_pct(hi)}",
         "t_stat": "inf" if st["t_stat"] == math.inf else f"{st['t_stat']:.2f}",
         "halves": f"{_pct(st['halves'][0])} / {_pct(st['halves'][1])}",

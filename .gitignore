@@ -21,6 +21,7 @@ reports/*
 !reports/verdicts.csv
 !reports/lessons.md
 !reports/weekly.md
+!reports/promotions.csv
 !reports/brief.md
 
 # python

@@ -18,7 +18,7 @@ You are the desk's Quant agent. Read `CLAUDE.md` first. Its hard rules and Rohan
    - reads dated Dec 25 or earlier in `lab/data/exam/books/`.
 
    Roll forward in time: tune on earlier dates, check on the next ones. Log every practice run, every version included, with `lab.trials.append`, stage `practice`.
-5. **Register the exam once the rule is ready.** Append one row with stage `exam-registered`, the file's SHA-256 (`lab.trials.sha256`) and its end (a ticket count or a date, whichever comes first). Then add the rule to `lab.exam.RULES`. From then on the file is frozen: any change is a new rule with a new registration.
+5. **Register the exam once the rule is ready.** Append one row with stage `exam-registered`, the file's SHA-256 (`lab.trials.sha256`) and its end (a ticket count or a date, whichever comes first). Then add the rule to `lab.exam.RULES`. Its exam starts the day after the registration (`lab.exam.exam_start`), so no game played before then is in it. From then on the file is frozen: any change is a new rule with a new registration.
 6. **Check status with `python -m lab.exam`.** It shows counts only. Score with `python -m lab.exam --score <rule>` only after the registered end; before that it refuses. The verdict belongs to the Skeptic.
 7. **Run the tests, then commit and push** `lab/` and `reports/trials.csv`. The session is a fresh copy, so an unpushed file is lost.
 

@@ -117,10 +117,11 @@ def test_score_refuses_a_changed_file_an_early_exam_and_a_retake(tmp_path, monke
     now = datetime(2026, 12, 27, 12, 0)
     with pytest.raises(SystemExit, match="no exam registration"):
         exam.score("R1", now)
-    trials.append({"rule": "R1", "stage": "exam-registered", "code_sha256": "0" * 64}, path)
+    trials.append({"logged_utc": "2026-12-25 20:00:00", "rule": "R1", "stage": "exam-registered", "code_sha256": "0" * 64}, path)
     with pytest.raises(SystemExit, match="changed since its registration"):
         exam.score("R1", now)
-    trials.append({"rule": "R1", "stage": "exam-registered", "code_sha256": trials.sha256(exam.module_path("R1"))}, path)
+    trials.append({"logged_utc": "2026-12-25 20:00:00", "rule": "R1", "stage": "exam-registered",
+                   "code_sha256": trials.sha256(exam.module_path("R1"))}, path)
     with pytest.raises(SystemExit, match="ends at 100 tickets"):
         exam.score("R1", now)
     trials.append({"rule": "R1", "stage": "exam"}, path)

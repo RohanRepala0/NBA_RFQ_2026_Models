@@ -18,7 +18,7 @@ The desk's limits: no new tickets after a $100 loss in a day (2%), and a full st
 
 1. **Never place a real order, and never write order code.** No order, cancel, portfolio or account calls on Kalshi, Polymarket, sportsbooks or anything else. Venue reads are public GETs only. Polymarket US is read from `gateway.polymarket.us`, never `api.polymarket.us`. The desk has no go-live step. Only Rohan can change this rule, in chat, in his own words.
 2. **Never put an API key in code, chat, logs or files.** The SportsGameOdds key comes from the environment variable `SPORTS_ODDS_API_KEY` and is never printed. The ntfy topic name stays in `.env` or secrets and never appears in output or in the repo.
-3. **Final tests use unseen games only:** games on or after 2026-12-26. Oct 20 to Dec 24 is practice data, and Nov 1 to Dec 23 has already been used for four tries ([`docs/GAP_CHECK.md`](docs/GAP_CHECK.md)). Each rule takes the exam once. A rule that fails is never retaken or tweaked until it passes.
+3. **Final tests use unseen games only:** games on or after 2026-12-26, and only those after the day the rule was registered. Oct 20 to Dec 24 is practice data, and Nov 1 to Dec 23 has already been used for four tries ([`docs/GAP_CHECK.md`](docs/GAP_CHECK.md)). Each rule takes the exam once. A rule that fails is never retaken or tweaked until it passes.
 4. **Log every idea, pass or fail,** to `reports/trials.csv`. Rows are added, never edited or deleted.
 5. **Ask Rohan before** anything that can't be undone, spending money, adding a data source, venue or market, or anything touching trading or accounts. Spending money includes SportsGameOdds objects: 2,500 a month, with a hard stop at 2,200. Court AI watchlist changes count as account changes.
 6. **Charge real costs.** Buy at the ask, never the mid, and charge each venue's actual fee (`fees.all_in_cost`).
@@ -43,6 +43,7 @@ The desk's limits: no new tickets after a $100 loss in a day (2%), and a full st
 | `reports/verdicts.csv` | the Skeptic's ACCEPTED, REJECTED or REGISTERED for every trial, with the file and line | 05 |
 | `reports/winners.csv` | only the rules that passed every gate | 05 |
 | `reports/lessons.md`, `reports/weekly.md` | one lesson a night; the Sunday challenger and its verdict | 06 |
+| `reports/promotions.csv` | each promotion decision and its four tests; the last rule promoted is the champion | 06 |
 | `reports/brief.md` | the 07:30 ET brief, with the one decision it needs from Rohan | 09 |
 
 The other files in `reports/` are generated and git-ignored. Night-shift sessions start on a fresh copy of the project, so they commit and push these files before they end. Otherwise the count of tries is lost.
@@ -67,7 +68,7 @@ The desk is built one page at a time, and each page needs Rohan's OK before the 
 - [x] 03 Research agent (`.claude/agents/research.md`, `reports/playbook.md`, first night in `reports/ideas.md`)
 - [x] 04 Quant agent and the exam (`.claude/agents/quant.md`, `lab/`, `reports/trials.csv`; R1's exam registered)
 - [x] 05 Skeptic agent (`.claude/agents/skeptic.md`, `lab/skeptic.py`, `reports/verdicts.csv`)
-- [ ] 06 Coach agent
+- [x] 06 Coach agent (`.claude/agents/coach.md`, `lab/coach.py`, first lesson in `reports/lessons.md`)
 - [ ] 07 Risk wall
 - [ ] 08 Paper engine
 - [ ] 09 Night shift
