@@ -221,3 +221,11 @@ def test_each_ticket_counts_at_the_largest_stake_it_was_given(storage):
     assert got.loc["points", "stake_usd"] == pytest.approx(30 * 0.42)            # the largest stake it was given
     assert got.loc["rebounds", "stake_usd"] == pytest.approx(20 * 0.32)
     assert len(issued_tickets(storage, DAY, t6 - timedelta(minutes=1))) == 0     # nothing sent yet
+
+
+def test_day_pages_label_points_contracts_without_changing_the_stored_label():
+    from cold_start_usage.journal import shown_contract
+    assert shown_contract("10+ YES", "points") == "10+ PTS YES"
+    assert shown_contract("over 24.5", "points") == "over 24.5 PTS"
+    assert shown_contract("6+ AST YES", "assists") == "6+ AST YES"
+    assert shown_contract("10+ YES", None) == "10+ YES"

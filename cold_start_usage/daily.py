@@ -355,17 +355,17 @@ def _alerts(r: Run, today: date, send, state: dict) -> None:
     if len(r.new_tickets):
         lines = [_ticket_line(t) for t in r.new_tickets.sort_values("ev_blend", ascending=False).itertuples()]
         games = ", ".join(sorted(set(r.new_tickets.game)))
-        send(f"PLAYS {today} {games}", "\n".join(lines + r.faded), "high")
+        send(f"Plays {today} {games}", "\n".join(lines + r.faded), "high")
         r.say("New tickets:\n  " + "\n  ".join(lines))
     elif r.faded:
-        send(f"FADED {today}", "\n".join(r.faded), "default")
+        send(f"Faded {today}", "\n".join(r.faded), "default")
     if r.faded:
         r.say("\n".join(r.faded))
     if r.graded:
         send("Graded", "\n".join(r.graded) + "\nSeason: bets/SEASON.md", "default")
     # A problem or notice alerts once a day (a missing key would otherwise alert every run).
     told = state.setdefault("problems", {}).setdefault(today.isoformat(), [])
-    for title, items, prio in (("RUN PROBLEM", r.problems, "high"), ("NOTICE", r.notices, "default")):
+    for title, items, prio in (("Run problem", r.problems, "high"), ("Notice", r.notices, "default")):
         new = [p for p in dict.fromkeys(items) if p not in told]
         if new:
             send(title, "\n".join(new)[:1500], prio)

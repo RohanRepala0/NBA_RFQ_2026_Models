@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
 <style>
 /* Layout and copy follow .claude/skills/deslop-ui: plain text over chips, few borders, square chart marks. */
-:root{color-scheme:dark;--bg:#0e1013;--panel:#161a1f;--raise:#1e232b;--line:#2a3039;--ink:#e9ecf1;--mute:#a3abb6;--dim:#7c8593;--over:#4fc3a1;--under:#f2877a;--acc:#8fb3ff;--warn:#e9c46a;--miss:#677080}
+:root{color-scheme:dark;--bg:#0e1013;--panel:#161a1f;--raise:#1e232b;--line:#2a3039;--ink:#e9ecf1;--mute:#a3abb6;--dim:#858e9c;--over:#4fc3a1;--under:#f2877a;--acc:#8fb3ff;--warn:#e9c46a;--miss:#677080}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -18,7 +18,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px))}
 .top .wrap{padding-block:20px 0;display:grid;gap:6px}
-h1{font:700 34px/1.05 "Barlow Semi Condensed",Inter,sans-serif;margin:0;letter-spacing:.2px;text-wrap:balance}
+h1{font:700 28px/1.1 "Barlow Semi Condensed",Inter,sans-serif;margin:0;letter-spacing:.2px;text-wrap:balance}
 h2{font:600 22px/1.15 "Barlow Semi Condensed",Inter,sans-serif;margin:0}
 h3{font:600 18px/1.2 "Barlow Semi Condensed",Inter,sans-serif;margin:0}
 .remind{margin:0;color:var(--warn);font-size:14px}
@@ -62,7 +62,8 @@ td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 .num{text-align:right}
 th.num button{margin-left:auto;display:block}
 tr.row{cursor:pointer}
-tr.row:hover,tr.row:focus-visible{background:var(--raise)}
+tr.row:hover,tr.row:focus-within{background:var(--raise)}
+.plb{background:none;border:0;padding:0;font-weight:600;text-align:left;cursor:pointer}
 td.go{width:24px;padding-inline:0 4px;color:var(--dim)}
 tr.row:hover td.go{color:var(--ink)}
 .pl{font-weight:600}
@@ -128,7 +129,7 @@ details.about p{margin:4px 0 0;max-width:none}
 footer{color:var(--dim);font-size:13px;padding-block:8px 28px;display:grid;gap:4px}
 footer p,footer ul{margin:0}
 footer ul{padding-left:18px}
-@media(max-width:600px){h1{font-size:30px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--dim);white-space:normal}.stack td:empty{display:none}.drawer{padding-left:16px}}
+@media(max-width:600px){h1{font-size:24px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--dim);white-space:normal}.stack td:empty{display:none}.drawer{padding-left:16px}}
 </style>
 </head>
 <body>
@@ -167,7 +168,9 @@ footer ul{padding-left:18px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
 <script>
-{
+if (!window.React || !window.ReactDOM || !window.htm) {
+  document.getElementById('app').innerHTML = '<p class="loading">This page couldn\'t load its scripts. Check your connection and reload.</p>';
+} else {
 const {useState, useEffect, useMemo, useRef} = React;
 const html = htm.bind(React.createElement);
 
@@ -182,6 +185,7 @@ S.details = S.details || {};
 S.games = S.games || [];
 const GAMES = Object.fromEntries(S.games.map(g => [g.id, g]));
 const PROPS = Object.fromEntries(S.props.rows.map(r => [r.id, r]));
+const HAS_CA = S.props.rows.some(r => (r.ca_min && typeof r.ca_min.min === 'number') || typeof r.ca_score === 'number');
 
 /* ---------- formatting ---------- */
 const isNum = v => typeof v === 'number' && isFinite(v);
@@ -276,9 +280,9 @@ function Save({on, toggle, label}) {
 function Header() {
   const parts = S.connected && S.slate_date
     ? fmtDay(S.slate_date) + ' slate with ' + S.games.length + ' game' + (S.games.length === 1 ? '' : 's') + (S.as_of ? ', read ' + when(S.as_of) : '')
-    : 'No slate loaded';
+    : null;
   const notes = S.notices || [];
-  return html`<p className="meta">${parts}</p>
+  return html`${parts ? html`<p className="meta">${parts}</p>` : null}
     ${notes.length ? html`<div className="notices">${notes.map((n, i) => html`<p key=${i} className=${'notice ' + (n.level || 'info')}>${n.text}${n.link ? html` <a href=${n.link.href} target="_blank" rel="noopener">${n.link.text}</a>` : null}</p>`)}</div>` : null}`;
 }
 
@@ -318,7 +322,7 @@ function Controls({q, setQ, side, setSide, sort, setSort, wide}) {
     </div>
     ${wide ? null : html`<span className="sortbox"><label htmlFor="sort">Sort</label>
       <select id="sort" value=${sort.key} onChange=${e => setSort({key: e.target.value, dir: defDir(e.target.value)})}>
-        ${COLS.filter(c => c[2] !== false).map(([k, t]) => html`<option key=${k} value=${k}>${t}</option>`)}
+        ${COLS.filter(c => c[2] !== false && (HAS_CA || (c[0] !== 'mins' && c[0] !== 'mscore'))).map(([k, t]) => html`<option key=${k} value=${k}>${t}</option>`)}
       </select>
       <button className="dir" onClick=${() => setSort({...sort, dir: sort.dir === 'asc' ? 'desc' : 'asc'})}
         aria-label=${'Sorted ' + (sort.dir === 'asc' ? 'low to high' : 'high to low') + '. Reverse the order'}>${sort.dir === 'asc' ? '↑' : '↓'}</button></span>`}
@@ -326,6 +330,8 @@ function Controls({q, setQ, side, setSide, sort, setSort, wide}) {
 }
 
 function PropTable({rows, sort, setSort, open, isPicked, toggle}) {
+  const hasCA = HAS_CA;
+  const cols = hasCA ? COLS : COLS.filter(c => c[0] !== 'mins' && c[0] !== 'mscore');
   const th = ([k, t, sortable, tip]) => {
     const cls = NUMCOL.has(k) ? 'num' : '';
     if (sortable === false) return html`<th key=${k} className=${cls}>${t}</th>`;
@@ -334,9 +340,9 @@ function PropTable({rows, sort, setSort, open, isPicked, toggle}) {
       <button onClick=${() => setSort(on ? {key: k, dir: sort.dir === 'asc' ? 'desc' : 'asc'} : {key: k, dir: defDir(k)})}>${t}${on ? (sort.dir === 'asc' ? ' ↑' : ' ↓') : ''}</button></th>`;
   };
   return html`<div className="scroll"><table className="props">
-    <thead><tr>${COLS.map(th)}<th><span className="sr">Save</span></th><th><span className="sr">Open</span></th></tr></thead>
-    <tbody>${rows.map(r => html`<tr key=${r.id} className="row" tabIndex="0" onClick=${() => open(r.id)} onKeyDown=${e => { if (e.key === 'Enter') open(r.id); }}>
-      <td><span className="pl">${ft(r.player)}</span></td>
+    <thead><tr>${cols.map(th)}<th><span className="sr">Save</span></th><th><span className="sr">Open</span></th></tr></thead>
+    <tbody>${rows.map(r => html`<tr key=${r.id} className="row" onClick=${e => open(r.id, e.currentTarget.querySelector('.plb'))}>
+      <td><button className="plb" onClick=${e => { e.stopPropagation(); open(r.id, e.currentTarget); }}>${ft(r.player)}</button></td>
       <td>${vs(r) || ft(gameLabel(r.game_id))}</td>
       <td>${ft(r.market)}</td>
       <td><span className=${'side ' + r.side}>${sideName(r.side)}</span></td>
@@ -345,8 +351,8 @@ function PropTable({rows, sort, setSort, open, isPicked, toggle}) {
       <td className="num"><${HR} h=${r.hr?.l5}/></td>
       <td className="num"><${HR} h=${r.hr?.l10}/></td>
       <td className="num"><${HR} h=${r.hr?.l20}/></td>
-      <td className="num" title=${isNum(r.min_l10) ? 'Our L10 average: ' + r.min_l10.toFixed(1) + ' min' : undefined}>${r.ca_min ? fn(r.ca_min.min) : NA}</td>
-      <td className="num">${fsc(r.ca_score)}${r.ca_low ? html`<span className="sub">low confidence</span>` : null}</td>
+      ${hasCA ? html`<td className="num" title=${isNum(r.min_l10) ? 'Our L10 average: ' + r.min_l10.toFixed(1) + ' min' : undefined}>${r.ca_min ? fn(r.ca_min.min) : NA}</td>
+      <td className="num">${fsc(r.ca_score)}${r.ca_low ? html`<span className="sub">low confidence</span>` : null}</td>` : null}
       <td><${Save} on=${isPicked(r)} toggle=${() => toggle(r)} label=${r.player}/></td>
       <td className="go"><${Chevron}/></td>
     </tr>`)}</tbody></table></div>`;
@@ -354,7 +360,7 @@ function PropTable({rows, sort, setSort, open, isPicked, toggle}) {
 
 function PropCards({rows, open, isPicked, toggle}) {
   return html`<div className="cards">${rows.map(r => html`<article key=${r.id} className="card">
-    <button className="open" onClick=${() => open(r.id)}>
+    <button className="open" onClick=${e => open(r.id, e.currentTarget)}>
       <span><span className="pl">${ft(r.player)}</span><span className="sub">${teamLine(r)}</span></span>
       <span><span className=${'side ' + r.side}>${sideName(r.side)} ${fn(r.line)}</span> ${ft(r.market)}</span>
       <span className="px"><span className="pr">${fp(r.price)}</span><span className="sub" style=${{display: 'inline'}}>${r.book || ''}</span></span>
@@ -371,7 +377,7 @@ function Focus({open}) {
   const r = f && f.id && PROPS[f.id];
   if (!r) return null;
   return html`<div className="focus"><span className="lbl">Start with ${f.player} ${(f.market || '').toLowerCase()}</span>
-    <button className="btn primary" onClick=${() => open(r.id)}>Open ${sideName(r.side)} ${r.line} at ${fps(r.price)}${r.book ? ' on ' + r.book : ''}</button></div>`;
+    <button className="btn primary" onClick=${e => open(r.id, e.currentTarget)}>Open ${sideName(r.side)} ${r.line} at ${fps(r.price)}${r.book ? ' on ' + r.book : ''}</button></div>`;
 }
 
 const PAGE_ROWS = 50;
@@ -384,15 +390,15 @@ function PropsView({q, setQ, side, setSide, sort, setSort, open, isPicked, toggl
   const rows = useMemo(() => sortRows(all.filter(matches).filter(r => side === 'all' || r.side === side), sort), [q, side, sort]);
   const shown = rows.slice(0, limit);
   return html`
-    <${Controls} q=${q} setQ=${setQ} side=${side} setSide=${setSide} sort=${sort} setSort=${setSort} wide=${wide}/>
+    ${all.length ? html`<${Controls} q=${q} setQ=${setQ} side=${side} setSide=${setSide} sort=${sort} setSort=${setSort} wide=${wide}/>` : null}
     <${Focus} open=${open}/>
     ${S.props.caution ? html`<p className="note">${S.props.caution}</p>` : null}
-    <${Note} s=${S.props}/>
+    ${S.connected ? html`<${Note} s=${S.props}/>` : null}
     ${S.props.status === 'ok' && !all.length ? html`<p className="status empty"><strong>No props on this slate</strong><span>${S.props.note || 'No overs or unders cleared the filters.'}</span></p>` : null}
     ${all.length && !rows.length ? html`<p className="status empty"><strong>No props match</strong><span>Clear the search or switch sides.</span></p>` : null}
     ${shown.length ? (wide ? html`<${PropTable} rows=${shown} sort=${sort} setSort=${setSort} open=${open} isPicked=${isPicked} toggle=${toggle}/>`
                           : html`<${PropCards} rows=${shown} open=${open} isPicked=${isPicked} toggle=${toggle}/>`) : null}
-    ${rows.length > shown.length ? html`<button className="btn more" onClick=${() => setLimit(limit + PAGE_ROWS)}>Show ${Math.min(PAGE_ROWS, rows.length - shown.length)} more of ${rows.length - shown.length}</button>` : null}
+    ${rows.length > shown.length ? html`<button className="btn more" onClick=${() => setLimit(limit + PAGE_ROWS)}>Show ${Math.min(PAGE_ROWS, rows.length - shown.length)} more${rows.length - shown.length > PAGE_ROWS ? ' of ' + (rows.length - shown.length) : ''}</button>` : null}
     <${About} text=${S.props.method}/>`;
 }
 
@@ -502,16 +508,25 @@ function Section({title, as, children}) {
 
 function Detail({row, close, picked, toggle}) {
   const d = S.details[row.id];
-  const btn = useRef(null);
+  const btn = useRef(null), box = useRef(null);
   useEffect(() => {
     btn.current?.focus();
-    const k = e => { if (e.key === 'Escape') close(); };
+    const k = e => {
+      if (e.key === 'Escape') close();
+      if (e.key !== 'Tab' || !box.current) return;
+      const f = [...box.current.querySelectorAll('button, summary, [href], input, select, textarea')].filter(x => x.offsetParent !== null);
+      if (!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      else if (!box.current.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+    };
     addEventListener('keydown', k);
     const prev = document.body.style.overflow; document.body.style.overflow = 'hidden';
     return () => { removeEventListener('keydown', k); document.body.style.overflow = prev; };
   }, [row.id]);
   return html`<div className="scrim" onClick=${close}></div>
-  <aside className="drawer" role="dialog" aria-modal="true" aria-label=${row.player + ' ' + row.market}>
+  <aside className="drawer" ref=${box} role="dialog" aria-modal="true" aria-label=${row.player + ' ' + row.market}>
     <div>
       <div className="dhead"><div><h2>${ft(row.player)}</h2><span className="sub">${teamLine(row)}</span></div>
         <div style=${{display: 'flex', gap: '6px'}}><${Save} on=${picked} toggle=${toggle} label=${row.player}/><button ref=${btn} className="btn" onClick=${close}>Close</button></div></div>
@@ -613,7 +628,10 @@ function App({init}) {
   const [q, setQ] = useState(init.q || '');
   const [side, setSide] = useState(h0.side || init.side || 'over');
   const [sort, setSort] = useState(h0.sort || init.sort || {key: 'l10', dir: 'desc'});
-  const [openId, setOpenId] = useState(init.openId && PROPS[init.openId] ? init.openId : null);
+  const [openId, setOpenRaw] = useState(init.openId && PROPS[init.openId] ? init.openId : null);
+  const opener = useRef(null);
+  const setOpenId = (id, from) => { if (id) opener.current = from || document.activeElement; setOpenRaw(id); };
+  const closeDetail = () => { setOpenRaw(null); const el = opener.current; opener.current = null; if (el && el.isConnected) setTimeout(() => el.focus(), 0); };
   const [picks, setPicksRaw] = useState(loadPicks);
   const [stored, setStored] = useState(true);
   const wide = useMedia('(min-width: 760px)');
@@ -642,9 +660,9 @@ function App({init}) {
         : tab === 'picks' ? html`<${PicksView} picks=${picks} setPicks=${setPicks} stored=${stored}/>`
         : html`<${ListView} k=${tab} isPicked=${isPicked} toggle=${toggle}/>`}
     </main>
-    ${open ? html`<${Detail} row=${open} close=${() => setOpenId(null)} picked=${isPicked(open)} toggle=${() => toggle(open)}/>` : null}
+    ${open ? html`<${Detail} row=${open} close=${closeDetail} picked=${isPicked(open)} toggle=${() => toggle(open)}/>` : null}
     <footer>
-      <p>${S.source_detail ? 'Data from ' + S.source_detail + (S.tools_run_at ? ', read ' + when(S.tools_run_at) : '') + '.' : 'Nothing has been read yet.'} Nothing here is advice.</p>
+      <p>${S.source_detail ? 'Data from ' + S.source_detail + (S.tools_run_at ? ', read ' + when(S.tools_run_at) : '') + '. ' : ''}Nothing here is advice.</p>
       ${problems.length ? html`<ul>${problems.map(t => html`<li key=${t.name}>${t.name}: ${statusLabel(t.status).toLowerCase()}${t.note ? ', ' + t.note : ''}</li>`)}</ul>` : null}
     </footer>`;
 }

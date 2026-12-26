@@ -123,7 +123,7 @@ def test_daily_run_end_to_end(storage, scenarios, tmp_path, make_client, monkeyp
     assert set(storage.query("SELECT DISTINCT tag FROM venue_snapshots").tag) == {"t-60m"}
     assert (config.BETS_DIR / "days" / DAY.isoformat() / "summary.md").exists()
     assert (config.BETS_DIR / "SEASON.md").exists()
-    plays = [a for a in sent if a[0].startswith("PLAYS")]
+    plays = [a for a in sent if a[0].startswith("Plays")]
     tickets = pd.read_csv(config.BETS_DIR / "ledger.csv")
     assert len(plays) == (1 if len(tickets) else 0)
     if len(tickets):
@@ -161,7 +161,7 @@ def test_without_a_key_the_job_still_settles_and_alerts_once(storage, tmp_path, 
         rc = daily.run(storage, lambda: TIP, no_key, fetchers_factory=Fetchers, state_path=tmp_path / "s.json",
                        settle=lambda *a: 0, send=lambda *a: sent.append(a))
         assert rc == 1
-    assert len([a for a in sent if a[0] == "RUN PROBLEM"]) == 1    # once a day, not every run
+    assert len([a for a in sent if a[0] == "Run problem"]) == 1    # once a day, not every run
 
 
 def test_a_fresh_database_keeps_the_committed_record(storage, tmp_path):
@@ -192,7 +192,7 @@ def test_alerts_never_leak_the_topic(monkeypatch, capsys):
     monkeypatch.setattr(config, "REPO_DIR", config.REPO_DIR / "no-such-dir")
     assert notify.send("t", "b", post=post) is False and not calls       # no topic: nothing sent
     monkeypatch.setenv(notify.TOPIC_ENV, topic)
-    assert notify.send("PLAYS – today", "body", "high", post=post) is True
+    assert notify.send("Plays – today", "body", "high", post=post) is True
     assert calls[0][0].endswith("/" + topic) and calls[0][2]["Title"].isascii()
 
     def boom(url, **k):
@@ -208,5 +208,5 @@ def test_the_budget_stop_is_a_notice_not_a_failure(storage, scenarios, tmp_path,
         rc = daily.run(storage, lambda: TIP - timedelta(hours=8), lambda: client, fetchers_factory=Fetchers,
                        state_path=tmp_path / "s.json", settle=lambda *a: 0, send=lambda *a: sent.append(a))
         assert rc == 0
-    assert [a[0] for a in sent] == ["NOTICE"]                                  # once a day
+    assert [a[0] for a in sent] == ["Notice"]                                  # once a day
     assert "budget" in sent[0][1]

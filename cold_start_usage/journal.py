@@ -22,6 +22,7 @@ leaves the tree byte-identical.
 from __future__ import annotations
 
 import io
+import re
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -379,6 +380,17 @@ def _md_table(header: list[str], rows: list[list[str]]) -> list[str]:
     return lines
 
 
+def shown_contract(contract: str, stat: str | None) -> str:
+    """The stored label leaves points untagged ('25+ YES'); a page that mixes stats shows 'PTS' too.
+    Display only: the label in the ledger and the decision log stays as it is."""
+    if stat != "points" or not isinstance(contract, str) or any(f" {t} " in f" {contract} " for t in config.STAT_LABELS.values()):
+        return contract
+    m = re.match(r"^(\d+\+) (YES|NO)$", contract)
+    if m:
+        return f"{m.group(1)} PTS {m.group(2)}"
+    return contract + " PTS" if contract.startswith(("over ", "under ")) else contract
+
+
 def day_summary(storage: Storage, j: Journal, d: date) -> str:
     res = day_results(j, d)
     acts = day_tickets(j, d)
@@ -387,7 +399,7 @@ def day_summary(storage: Storage, j: Journal, d: date) -> str:
     lines = [f"# {d:%Y-%m-%d} ({d:%a})", "",
              "Paper record at the suggested sizes: one ticket per player-game and stat, the first time it was "
              "actionable, at the logged all-in cost. Real money only where a fill is logged. Times are ET. "
-             "Rebuilt by `python -m cold_start_usage.cli journal` (see `bets/README.md`). Research only.", ""]
+             "Research only.", ""]
 
     lines += ["## Slate", ""]
     if slate.empty:
@@ -398,7 +410,10 @@ def day_summary(storage: Storage, j: Journal, d: date) -> str:
         rows = [[g.game, _et(g.starts_at, "%H:%M") or "",
                  "cancelled" if not _missing(g.cancelled) and bool(g.cancelled) else "",
                  str(per_game.get(g.game, 0)), str(reads.get(g.game, 0))] for g in slate.itertuples()]
-        lines += _md_table(["Game", "Tip", "Status", "Tickets", "Actionable rows"], rows) + [""]
+        header = ["Game", "Tip", "Status", "Tickets", "Actionable rows"]
+        if not any(r[2] for r in rows):                 # the Status column only says "cancelled"
+            header, rows = header[:2] + header[3:], [r[:2] + r[3:] for r in rows]
+        lines += _md_table(header, rows) + [""]
 
     lines += ["## Tickets", ""]
     if res.empty:
@@ -406,7 +421,8 @@ def day_summary(storage: Storage, j: Journal, d: date) -> str:
     else:
         rows = []
         for r in res.itertuples():
-            rows.append([_et(r.tip_ts, "%H:%M"), r.game, r.player, r.contract, VENUE_LABELS.get(r.venue, r.venue),
+            rows.append([_et(r.tip_ts, "%H:%M"), r.game, r.player, shown_contract(r.contract, getattr(r, "stat", None)),
+                         VENUE_LABELS.get(r.venue, r.venue),
                          r.checkpoint, _cents(r.ask), _cents(r.cost), _fmt(r.suggested_contracts, "num"),
                          _usd(r.suggested_stake_usd), _cents(r.p_blend), _cents(r.close_mid),
                          _cents(r.clv, signed=True), r.outcome, _usd(r.pnl_suggested_usd, signed=True)])
@@ -414,7 +430,7 @@ def day_summary(storage: Storage, j: Journal, d: date) -> str:
                             "Stake", "Fair", "Close", "CLV", "Result", "P&L"], rows)
         repeats = int(acts.flag.str.startswith("repeat").sum()) if len(acts) else 0
         moved = int(acts.flag.str.startswith("new contract").sum()) if len(acts) else 0
-        lines += ["", f"Entry is the ask when first actionable; all-in adds the venue fee. Fair is p_blend. Close is "
+        lines += ["", f"Entry is the ask when first actionable; all-in adds the venue fee. Fair is our fair probability. Close is "
                       f"the venue's last two-sided mid before tip; CLV = close - entry. {len(acts)} actionable rows "
                       f"logged across checkpoints: {len(res)} tickets, {repeats} repeats of a contract already "
                       f"actionable, {moved} on a different contract for a player-stat already ticketed "
@@ -435,7 +451,7 @@ def day_summary(storage: Storage, j: Journal, d: date) -> str:
                   f"- P&L: {_usd(pnl, signed=True)} on the settled stake"
                   + (f", yield {100 * pnl / staked:+.1f}%" if staked > 0 else ""),
                   f"- Hits: {_fmt(settled.value.sum(), 'num')} of {len(settled)} settled vs "
-                  f"{settled.p_blend.sum():.2f} expected (sum of p_blend; a fair-price settlement counts its "
+                  f"{settled.p_blend.sum():.2f} expected (the sum of our fair probabilities; a fair-price settlement counts its "
                   "fraction)",
                   f"- Average CLV: {_cents(clv.mean(), signed=True) if len(clv) else 'n/a'} over {len(clv)} "
                   "tickets with a close"]
@@ -551,8 +567,7 @@ def season_summary(ledger_text: str) -> str:
     t = pd.read_csv(io.StringIO(ledger_text), dtype=str, keep_default_na=False)
     lines = ["# Season record", "",
              "Paper tickets at the suggested sizes: one per player-game and stat, the first time it was actionable, "
-             "at the logged all-in cost. Real money only where a fill is logged. Rebuilt with the rest of `bets/` "
-             "(by `cli journal` and the daily job) from `ledger.csv`. Research only: nothing here places an order.", ""]
+             "at the logged all-in cost. Real money only where a fill is logged. Research only.", ""]
     if t.empty:
         return "\n".join(lines + ["No tickets yet.", ""])
     for c in ("suggested_stake_usd", "pnl_suggested_usd", "p_blend", "settlement_value", "clv", "fill_pnl_usd"):
@@ -571,8 +586,8 @@ def season_summary(ledger_text: str) -> str:
 
     header = ["", "Tickets", "Settled", "Won", "Expected", "Staked", "P&L", "Yield", "Avg CLV"]
     lines += ["## Totals", ""] + _md_table(header, [row(t, "season")]) + [""]
-    lines += ["Won counts a fair-price settlement as its fraction. Expected is the sum of `p_blend` (our fair "
-              "probability) over the settled tickets: winning fewer than expected means our prices were too "
+    lines += ["Won counts a fair-price settlement as its fraction. Expected is the sum of our fair probabilities "
+              "over the settled tickets: winning fewer than expected means our prices were too "
               "confident. CLV is the venue's last mid before tip minus our entry; positive means the market moved "
               "our way.", ""]
     pending = int((t.outcome == "pending").sum())

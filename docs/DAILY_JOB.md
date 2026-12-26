@@ -24,10 +24,10 @@ does nothing and spends nothing. Research only: it logs paper tickets and never 
 6. **Logs signals and reads the venues.** It logs the sportsbook signals and reads Kalshi and
    Polymarket US at each due checkpoint. Then it decides every contract with the usual gates and caps.
 7. **Writes the journal and sends alerts.** It rebuilds today's journal and sends ntfy alerts:
-   - `PLAYS`: each new ticket.
-   - `FADED`: a ticket that no longer clears before tip ("cancel if unfilled").
+   - `Plays`: each new ticket.
+   - `Faded`: a ticket that no longer clears before tip ("cancel if unfilled").
    - `Graded`: the morning's results.
-   - `RUN PROBLEM`: something failed. This alert goes out at most once a day per problem.
+   - `Run problem`: something failed. This alert goes out at most once a day per problem.
 
 A step that fails is reported and the others still run. The run then exits 1, so GitHub marks it
 failed and emails the repository owner.

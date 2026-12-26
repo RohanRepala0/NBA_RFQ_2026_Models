@@ -1,6 +1,6 @@
 # Season record
 
-Paper tickets at the suggested sizes: one per player-game and stat, the first time it was actionable, at the logged all-in cost. Real money only where a fill is logged. Rebuilt with the rest of `bets/` (by `cli journal` and the daily job) from `ledger.csv`. Research only: nothing here places an order.
+Paper tickets at the suggested sizes: one per player-game and stat, the first time it was actionable, at the logged all-in cost. Real money only where a fill is logged. Research only.
 
 ## Totals
 
@@ -8,7 +8,7 @@ Paper tickets at the suggested sizes: one per player-game and stat, the first ti
 |---|---|---|---|---|---|---|---|---|
 | season | 79 | 79 | 35 | 45.2 | $1,419.44 | -$362.44 | -25.5% | -0.5c |
 
-Won counts a fair-price settlement as its fraction. Expected is the sum of `p_blend` (our fair probability) over the settled tickets: winning fewer than expected means our prices were too confident. CLV is the venue's last mid before tip minus our entry; positive means the market moved our way.
+Won counts a fair-price settlement as its fraction. Expected is the sum of our fair probabilities over the settled tickets: winning fewer than expected means our prices were too confident. CLV is the venue's last mid before tip minus our entry; positive means the market moved our way.
 
 Logged fills on tickets: 0 (no real-money record yet)
 
