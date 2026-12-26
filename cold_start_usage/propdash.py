@@ -618,15 +618,16 @@ def build(d: date, events: list[dict], ts: datetime, venue_q: pd.DataFrame, logs
                  "tools": sources or []},
         "games": [{"id": g["event_id"], "away": g["away"], "home": g["home"], "start": _iso(g["tip"])} for g in games],
         "props": {"status": "ok" if props else "empty", "as_of": as_of, "rows": props,
+                  "caution": ("In a replay of Nov 1 to Dec 8 against Kalshi prices, the top 10 by this ranking won 53% "
+                              "when Kalshi said 59% and lost 13.7% after fees. Hit rates are already in the price, so "
+                              "use this list to look things up."),
                   "method": (f"Main sportsbook line per player and market; up to {TOP_N} overs and {TOP_N} unders "
                              f"ranked by L10, then L20 and L5, with at least {MIN_GAMES} games played and a best "
                              f"price of {PRICE_FLOOR} or better. Price is the best price at that line; Kalshi and "
-                             f"Polymarket US prices include the taker fee. In a replay of Nov 1 to Dec 8 against Kalshi prices, "
-                             f"the top 10 by this ranking won 53% when Kalshi said 59% and lost 13.7% after fees: hit "
-                             f"rates are already in the price. Use this list to look things up, not as picks. Min is "
-                             f"Court AI's minutes read for tonight, with our L10 average under it; Matchup is Court AI's "
-                             f"season matchup score for the market (positive means more of the stat). Both are Court "
-                             f"AI's own reads, not tested here for an edge."),
+                             f"Polymarket US prices include the taker fee. Court AI min is Court AI's minutes read for "
+                             f"tonight (hover it for our L10 average); Court AI matchup is its season matchup score for "
+                             f"the market, where positive means more of the stat. Both are Court AI's own reads, not "
+                             f"tested here for an edge."),
                   "note": None if props else "No props cleared the filters on this slate."},
         "focus": {"player": fname, "market": MARKETS[fstat], "id": focus_id,
                   "status": "ok" if focus_id else "empty", "note": focus_note},

@@ -56,6 +56,7 @@ The other files in `reports/` are generated and git-ignored. Night-shift session
 - Never name the sportsbook that `REFERENCE_BOOKS` excludes, in any file. No Philadelphia featured example in docs. No build dates in docs; logs such as `decisions.md` and `trials.csv` carry dates. No model IDs in repo files; agent cards use `model: inherit`.
 - Never force-push. Never run `pkill -f`. Never log in to fcp.news. Don't open pull requests unless Rohan asks.
 - Never put backticked commands in unquoted shell heredocs.
+- Pages and charts follow [`.claude/skills/deslop-ui`](.claude/skills/deslop-ui/SKILL.md) (from gwevans/skills, MIT). Where it differs from other chart guidance, it wins: square marks, straight lines, no share bars. The project's own rules still come first, so Court AI's reads stay labeled as its own on every page.
 
 ## Build progress
 
