@@ -163,7 +163,9 @@ def test_no_code_path_can_place_an_order():
     modules = sorted(PACKAGE.glob("*.py"))
     assert {"kalshi.py", "kalshi_history.py", "polymarket.py", "polymarket_us.py", "venues.py", "grade.py",
             "decision.py", "distributions.py", "pipeline.py", "cli.py"} <= {p.name for p in modules}
-    for path in modules:
+    lab = sorted((PACKAGE.parent / "lab").rglob("*.py"))          # the trading desk's rules and grader too
+    assert any(p.name == "r1_cross_venue_arb.py" for p in lab)
+    for path in modules + lab:
         name, src = path.name, path.read_text()
         assert not re.search(r"\.(post|put|delete|patch)\(", src), name
         assert "https://api.polymarket.us" not in src and "//api.polymarket.us" not in src, name   # trading host

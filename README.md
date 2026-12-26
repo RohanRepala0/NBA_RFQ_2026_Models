@@ -36,6 +36,12 @@ python -m pytest -q                      # 181 offline tests
 
 Every run appends a snapshot under `data/propdash/snapshots/`, and line history is built from those. `--no-fetch` rebuilds from the last snapshot without any API call. Court AI matchup facts, when saved to `data/propdash/matchup_<date>.json`, appear in the detail panel; Court AI prices never do. This is research only: nothing here places an order, and every price needs confirming at the book. Court AI adds facts and its own reads, saved by hand before a run as `data/propdash/injuries_<date>.json` and `data/propdash/courtai_<date>.json`: the official injury report, its matchup score per market and its minutes read for tonight. The page also shows how often each prop cleared in games a listed teammate missed, from our box scores, counting only games since he joined the team. Players listed Out are left off the list. Court AI's reads are labelled as its own and have not been tested for an edge; its prices never enter our numbers. [`docs/GAP_CHECK.md`](docs/GAP_CHECK.md) tests the hit-rate ranking against Kalshi's pre-game prices. It lost after fees, because hit rates are already in the price. Rerun it with `python -m cold_start_usage.gapcheck` after a replay.
 
+## Trading desk (paper)
+
+A desk of agents that research, test and judge rules for the props, on paper only. [`CLAUDE.md`](CLAUDE.md) has its rules and build progress; the agent cards are in `.claude/agents/`. Ideas and every test run are logged in `reports/ideas.md` and `reports/trials.csv`. Rules live in `lab/strategies/`, one plain-Python file each.
+
+The exam runs forward on games from Dec 26 on. The daily job records both venues' order books for every game 5 to 45 minutes before tip (`python -m lab.books --record`), and `python -m lab.exam` shows each rule's status. It shows counts only until the rule's registered end, then scores it once. `python -m cold_start_usage.crossvenue` lines up the same contract on Kalshi and Polymarket US, priced at a 10-contract fill.
+
 ## Opening Night plan: cron goes live before Tue 10/20
 
 The job is installed on a local machine **before Opening Night (Tuesday, October 20, 2026; first tip 3:00 PM ET)**, so the first snapshot history starts with the first tip of the season. It runs every 5 minutes:
