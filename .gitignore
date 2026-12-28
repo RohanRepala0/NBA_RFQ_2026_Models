@@ -23,6 +23,9 @@ reports/*
 !reports/weekly.md
 !reports/promotions.csv
 !reports/leads.jsonl
+!reports/desk.csv
+!reports/desk_settled.csv
+!reports/desk_refused.csv
 !reports/brief.md
 
 # python
@@ -40,3 +43,6 @@ data/replay/
 
 # prop research page data and snapshots (cli propdash)
 data/propdash/
+
+# the paper engine's lock: one pass at a time
+desk/.lock

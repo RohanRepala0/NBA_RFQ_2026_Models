@@ -55,40 +55,53 @@ def path_for(g: tuple[date, str, str], now: datetime, root: Path | None = None) 
     return root / d.isoformat() / f"{away}-{home}_{now:%H%M}.json.gz"
 
 
+def listing(reader) -> pd.DataFrame:
+    """Kalshi's open points, rebounds and assists markets: the games and tickers to read."""
+    raw = []
+    for stat in config.STATS:
+        raw += reader.open_markets(config.KALSHI_SERIES[stat])
+    k = kalshi.parse_markets(raw)
+    return k[k.parse_error.isna() & k.stat.isin(config.STATS) & k.threshold.notna()]
+
+
+def read_game(g: tuple[date, str, str], tip: datetime, k: pd.DataFrame, reader, session, now: datetime) -> dict:
+    """One read of both venues' books for one game, stamped `now` (taken before the first GET)."""
+    d, away, home = g
+    kg = k[k.event_ticker.map(game_of) == g]
+    k_books = reader.orderbooks(list(kg.ticker))
+    ev = polymarket_us.find_game(away, home, d, session)
+    pg = polymarket_us.prop_markets(ev) if ev else polymarket_us.prop_markets({})
+    pg = pg[pg.parse_error.isna() & pg.threshold.notna()]
+    p_books = {t: polymarket_us.book(t, session) for t in pg.ticker}
+    return {"read_utc": f"{now:%Y-%m-%d %H:%M:%S}", "tip_utc": f"{tip:%Y-%m-%d %H:%M:%S}",
+            "minutes_before_tip": round((tip - now).total_seconds() / 60, 1),
+            "game": f"{away} @ {home}", "et_date": d.isoformat(),
+            "sources": {"kalshi": f"{kalshi.BASE}/markets/orderbooks",
+                        "polymarket_us": f"{polymarket_us.GATEWAY}/v1/markets/<slug>/book"},
+            "venues": {"kalshi": [_market(r, k_books.get(r.ticker, {})) for r in kg.itertuples(index=False)],
+                       polymarket_us.VENUE: [_market(r, p_books.get(r.ticker, {})) for r in pg.itertuples(index=False)]}}
+
+
+def save(doc: dict, out: Path) -> Path:
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with gzip.open(out, "wt", encoding="utf-8") as fh:
+        json.dump(doc, fh, separators=(",", ":"))
+    return out
+
+
 def record(now: datetime | None = None, root: Path | None = None, session=None) -> list[Path]:
     import requests
 
     now = now or utcnow()
     session = session or requests.Session()
     reader = kalshi.KalshiReader(session)
-    raw = []
-    for stat in config.STATS:
-        raw += reader.open_markets(config.KALSHI_SERIES[stat])
-    k = kalshi.parse_markets(raw)
-    k = k[k.parse_error.isna() & k.stat.isin(config.STATS) & k.threshold.notna()]
+    k = listing(reader)
     written = []
     for g, tip in sorted(due_games(k, now).items()):
         out = path_for(g, now, root)
         if out.exists():
             continue
-        d, away, home = g
-        kg = k[k.event_ticker.map(game_of) == g]
-        k_books = reader.orderbooks(list(kg.ticker))
-        ev = polymarket_us.find_game(away, home, d, session)
-        pg = polymarket_us.prop_markets(ev) if ev else polymarket_us.prop_markets({})
-        pg = pg[pg.parse_error.isna() & pg.threshold.notna()]
-        p_books = {t: polymarket_us.book(t, session) for t in pg.ticker}
-        doc = {"read_utc": f"{now:%Y-%m-%d %H:%M:%S}", "tip_utc": f"{tip:%Y-%m-%d %H:%M:%S}",
-               "minutes_before_tip": round((tip - now).total_seconds() / 60, 1),
-               "game": f"{away} @ {home}", "et_date": d.isoformat(),
-               "sources": {"kalshi": f"{kalshi.BASE}/markets/orderbooks",
-                           "polymarket_us": f"{polymarket_us.GATEWAY}/v1/markets/<slug>/book"},
-               "venues": {"kalshi": [_market(r, k_books.get(r.ticker, {})) for r in kg.itertuples(index=False)],
-                          polymarket_us.VENUE: [_market(r, p_books.get(r.ticker, {})) for r in pg.itertuples(index=False)]}}
-        out.parent.mkdir(parents=True, exist_ok=True)
-        with gzip.open(out, "wt", encoding="utf-8") as fh:
-            json.dump(doc, fh, separators=(",", ":"))
-        written.append(out)
+        written.append(save(read_game(g, tip, k, reader, session, now), out))
     return written
 
 
