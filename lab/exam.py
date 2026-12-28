@@ -163,7 +163,18 @@ def status(rule: str, now: datetime) -> dict:
             "file_matches_registration": bool(reg) and reg["code_sha256"] == trials.sha256(path),
             "exam_from": str(exam_start(rule)), "games_recorded": len(games), "tickets_so_far": len(found),
             "ends": f"{spec['end_tickets']} tickets or {spec['end_date']}", "ended": ended,
-            "scored": already_scored(rule)}
+            "scored": already_scored(rule), "data_faults": len(_audit().read_faults(books.reads(start=exam_start(rule)))[1])}
+
+
+def _audit():
+    from . import audit                      # lab.audit imports this module
+    return audit
+
+
+def _clean_or_stop(rule: str, faults: list[str]) -> None:
+    if faults:
+        raise SystemExit(f"{rule}'s exam data has {len(faults)} fault{'s' if len(faults) > 1 else ''}, so it isn't "
+                         f"scored: an exam is taken once. Tell Rohan, and see python -m lab.audit. First: {faults[0]}")
 
 
 def score(rule: str, now: datetime) -> dict:
@@ -176,9 +187,12 @@ def score(rule: str, now: datetime) -> dict:
         raise SystemExit(f"{rule}'s exam was already scored; an exam is never retaken")
     if not s["ended"]:
         raise SystemExit(f"{rule}'s exam ends at {s['ends']}; it has {s['tickets_so_far']} tickets so far")
+    _clean_or_stop(rule, _audit().read_faults(books.reads(start=exam_start(rule)))[1])
     found = run(rule, books.one_per_game(books.reads(start=exam_start(rule))))
     pairs = set(zip(found.yes_venue, found.yes_ticker)) | set(zip(found.no_venue, found.no_ticker))
-    graded = grade(found, fetch_settlements(pairs))
+    values = fetch_settlements(pairs)
+    _clean_or_stop(rule, _audit().exam_faults(exam_start(rule)))
+    graded = grade(found, values)
     st = stats(graded)
     lo, hi = st["range_95"]
     row = trials.append({

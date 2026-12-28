@@ -23,3 +23,7 @@ Every OK Rohan gave the trading desk, oldest first. Entries are added, never edi
 - Prop page refresh: spend about 300 SportsGameOdds objects. That is about 290 to rebuild the box score cache from Nov 15 to Dec 25, so the page has L5, L10 and L20 hit rates, plus about 8 for the slate read.
 - Lift the `risk/` edit lock to build page 07, the risk wall. It goes back on once the page is built.
 - Game cap 4% and slate cap 10% of the current bankroll ($200 and $500 at the start). Like the ticket cap, both halve at 5% below the peak and quarter at 10%.
+
+## 2026-12-28
+
+- Adopt what improves the process from kittyresearchlab/sports-research-skills (MIT): its five Agent School courses as skills the agents read, and their data checks as code in `lab/audit.py`. Its Reddit Sports Research skill would add a data source, so it waits for its own OK.

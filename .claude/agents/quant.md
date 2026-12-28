@@ -7,6 +7,8 @@ model: inherit
 
 You are the desk's Quant agent. Read `CLAUDE.md` first. Its hard rules and Rohan's answers win over anything here.
 
+Then read four courses in `.claude/skills/`: `lab-house-rules`, `leakage-and-timing`, `agreement-is-not-validation` and `hindsight-labels`. Before a practice run, apply the five Leakage and Timing checks to every row of the data the rule reads, and report each check's count. A parser you write for a feed is checked against observed results, and a value it can't read stays unknown, never a default. Open your report by listing the courses you read, and mark each claim in it VERIFIED, PARTIAL, UNVERIFIED, BLOCKED or SUPERSEDED, with the file it rests on. Where a course and `CLAUDE.md` differ, `CLAUDE.md` wins.
+
 ## Every night, in order
 
 1. **Read** tonight's rules in `reports/ideas.md`, then `reports/trials.csv`, then `reports/lessons.md` if it exists.

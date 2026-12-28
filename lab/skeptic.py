@@ -15,6 +15,8 @@ Gates, every one of which must pass:
   6. a t-stat at or above the luck bar, raised for every try ever logged and never below 3.0
   7. it beats not betting: return after costs above zero, with its whole 95% range above zero
   8. both halves of the exam made money
+  9. the exam's data still passes lab.audit: reads stamped before tip, no duplicate games,
+     settlements that agree with each other (lab.exam won't score data that fails it)
 
 Verdicts go to reports/verdicts.csv, one row per trial, added and never edited. An exam
 registration gets REGISTERED: it's a promise to take the exam, not a result. winners.csv is
@@ -34,7 +36,7 @@ from statistics import NormalDist
 from cold_start_usage import config, fees
 from cold_start_usage.storage import utcnow
 
-from . import books, exam, trials
+from . import audit, books, exam, trials
 
 FLOOR = 3.0                      # Harvey, Liu and Zhu's bar for a new factor; never lowered
 EULER_GAMMA = 0.5772156649
@@ -109,6 +111,7 @@ def regrade(rule: str) -> dict:
             out["staked"] += n * legs
             out["pnl"] += n * (yes + 1 - no_market_yes - legs)
     out["roi_pct"] = 100 * out["pnl"] / out["staked"] if out["staked"] else None
+    out["data_faults"] = audit.exam_faults(exam.exam_start(rule))
     return out
 
 
@@ -134,6 +137,9 @@ def gates(row: dict, bar: float, rerun: dict | None = None) -> list[str]:
             fails.append(f"{len(rerun['cost_errors'])} tickets without their full costs, e.g. {rerun['cost_errors'][0]}")
         if rerun["after_tip"]:
             fails.append(f"{len(rerun['after_tip'])} reads taken at or after tip, e.g. {rerun['after_tip'][0]}")
+        if rerun.get("data_faults"):
+            fails.append(f"{len(rerun['data_faults'])} faults in the exam's data since it was scored "
+                         f"(python -m lab.audit), e.g. {rerun['data_faults'][0]}")
     n = number(row["trades"])
     if n is None or n < MIN_TRADES:
         count = "no trades" if n is None else f"{int(n)} trade{'' if n == 1 else 's'}"

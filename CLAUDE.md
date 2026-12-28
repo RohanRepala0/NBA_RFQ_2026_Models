@@ -39,7 +39,7 @@ The desk's limits: no new tickets after a $100 loss in a day (2%), and a full st
 | `reports/playbook.md` | what the Research agent hunts for, and the luck bar in numbers | 03 |
 | `reports/ideas.md` | at most 5 testable rules a night, each with its source, reason and the fees it must beat | 03 |
 | `reports/trials.csv` | every test run, pass or fail, and each exam's registration | 04 |
-| `lab/data/exam/` | both venues' books before each tip, recorded by the daily job, and settlements | 04 |
+| `lab/data/exam/` | both venues' books before each tip, recorded by the daily job, and settlements; `python -m lab.audit` checks every row, and `lab.exam` won't score a rule on data that fails it | 04 |
 | `reports/verdicts.csv` | the Skeptic's ACCEPTED, REJECTED or REGISTERED for every trial, with the file and line | 05 |
 | `reports/winners.csv` | only the rules that passed every gate | 05 |
 | `reports/lessons.md`, `reports/weekly.md` | one lesson a night; the Sunday challenger and its verdict | 06 |
@@ -60,6 +60,7 @@ Every paper ticket passes `risk.wall.check` or isn't placed. Its 13 checks are l
 - Never name the sportsbook that `REFERENCE_BOOKS` excludes, in any file. No Philadelphia featured example in docs. No build dates in docs; logs such as `decisions.md` and `trials.csv` carry dates. No model IDs in repo files; agent cards use `model: inherit`.
 - Never force-push. Never run `pkill -f`. Never log in to fcp.news. Don't open pull requests unless Rohan asks.
 - Never put backticked commands in unquoted shell heredocs.
+- The agents work by five Agent School courses in `.claude/skills/` (from kittyresearchlab/sports-research-skills, MIT): `lab-house-rules`, `leakage-and-timing`, `agreement-is-not-validation`, `hindsight-labels` and `reviewing-a-result`. Each agent card names the ones it reads. Where a course differs from this file, this file wins.
 - Pages and charts follow [`.claude/skills/deslop-ui`](.claude/skills/deslop-ui/SKILL.md) (from gwevans/skills, MIT). Where it differs from other chart guidance, it wins: square marks, straight lines, no share bars. The project's own rules still come first, so Court AI's reads stay labeled as its own on every page.
 
 ## Build progress
