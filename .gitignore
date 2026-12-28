@@ -26,6 +26,7 @@ reports/*
 !reports/desk.csv
 !reports/desk_settled.csv
 !reports/desk_refused.csv
+!reports/night.csv
 !reports/brief.md
 
 # python

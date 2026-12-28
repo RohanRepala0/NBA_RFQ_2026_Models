@@ -41,7 +41,7 @@ The desk's limits: no new tickets after a $100 loss in a day (2%), and a full st
 | `reports/ideas.md` | at most 5 testable rules a night, each with its source, reason and the fees it must beat | 03 |
 | `reports/leads.jsonl` | the Research agent's Reddit leads, each attributed, dated and labeled by how far it's verified (`python -m lab.leads`) | 03 |
 | `reports/trials.csv` | every test run, pass or fail, and each exam's registration | 04 |
-| `lab/data/exam/` | both venues' books before each tip, recorded by the daily job, and settlements; `python -m lab.audit` checks every row, and `lab.exam` won't score a rule on data that fails it | 04 |
+| `lab/data/exam/` | both venues' books before each tip, recorded every 10 minutes through the game hours (`.github/workflows/desk.yml`), and settlements; `python -m lab.audit` checks every row, and `lab.exam` won't score a rule on data that fails it | 04 |
 | `reports/verdicts.csv` | the Skeptic's ACCEPTED, REJECTED or REGISTERED for every trial, with the file and line | 05 |
 | `reports/winners.csv` | only the rules that passed every gate | 05 |
 | `reports/lessons.md`, `reports/weekly.md` | one lesson a night; the Sunday challenger and its verdict | 06 |
@@ -49,7 +49,8 @@ The desk's limits: no new tickets after a $100 loss in a day (2%), and a full st
 | `reports/desk.csv`, `reports/desk_settled.csv`, `reports/desk_refused.csv` | every paper ticket the engine placed, each settlement, and every ticket the wall or the engine refused, with the reasons (`python -m desk.engine --status`) | 08 |
 | `desk/data/reads/` | both venues' books for each game the engine priced, the read its tickets rest on | 08 |
 | `risk/` | the risk wall (`risk/wall.py`) and its limits (`risk/limits.py`); `risk/KILL`, if Rohan adds it, stops the desk | 07 |
-| `reports/brief.md` | the 07:30 ET brief, with the one decision it needs from Rohan | 09 |
+| `reports/brief.md` | the 07:30 ET brief, with the one decision it needs from Rohan (`python -m lab.brief`) | 09 |
+| `reports/night.csv` | how each night task ended, one row each, so a task that failed or never ran shows in the brief | 09 |
 
 The other files in `reports/` are generated and git-ignored. Night-shift sessions start on a fresh copy of the project, so they commit and push these files before they end. Otherwise the count of tries is lost.
 
@@ -57,7 +58,11 @@ The other files in `reports/` are generated and git-ignored. Night-shift session
 
 `.claude/settings.json` blocks Claude's file tools from reading `.env` and `secrets/` and from editing `risk/`. These rules stop the file tools, not shell commands, so they are a guard rail, not a vault. The real protection is that no key is stored in the project. Never work around a deny rule, and never edit `.claude/settings.json` without Rohan's OK in chat.
 
-Only the paper engine (`python -m desk.engine`, in the daily job) places paper tickets, and every one passes `risk.wall.check` or isn't placed. It trades only the rules in `winners.csv` whose files still match the SHA-256 they passed with, and it has no order code. Its 13 checks are listed at the top of `risk/wall.py`, and `python -m risk.wall` prints today's limits. To stop the desk, Rohan adds a file named `KILL` to `risk/` (GitHub's Add file works from a phone), and deletes it to restart. No agent adds or deletes it. After a full stop, only Rohan restarts the desk, and that is a change to `risk/`, so it needs his OK.
+Only the paper engine (`python -m desk.engine`, every 10 minutes through the game hours in `.github/workflows/desk.yml`) places paper tickets, and every one passes `risk.wall.check` or isn't placed. It trades only the rules in `winners.csv` whose files still match the SHA-256 they passed with, and it has no order code. Its 13 checks are listed at the top of `risk/wall.py`, and `python -m risk.wall` prints today's limits. To stop the desk, Rohan adds a file named `KILL` to `risk/` (GitHub's Add file works from a phone), and deletes it to restart. No agent adds or deletes it. After a full stop, only Rohan restarts the desk, and that is a change to `risk/`, so it needs his OK.
+
+## Night shift
+
+Five scheduled tasks run each night, on US Eastern time: Research at 1:38 am, Quant at 2:41, Skeptic at 4:39, Coach at 5:41 and the brief at 7:11, ready before 7:30. Each one is a fresh session that follows [`docs/NIGHT_SHIFT.md`](docs/NIGHT_SHIFT.md), logs how it ended to `reports/night.csv`, and pushes to `claude/beautiful-newton-8x7xet`. A night session can't ask Rohan anything, so whatever needs his OK is logged as blocked and becomes the brief's decision. Each task spends usage credits.
 
 ## Working rules
 
@@ -79,5 +84,5 @@ The desk is built one page at a time, and each page needs Rohan's OK before the 
 - [x] 06 Coach agent (`.claude/agents/coach.md`, `lab/coach.py`, first lesson in `reports/lessons.md`)
 - [x] 07 Risk wall (`risk/wall.py`, `risk/limits.py`, `tests/test_risk.py`)
 - [x] 08 Paper engine (`desk/engine.py`, `desk/fills.py`, `tests/test_desk.py`)
-- [ ] 09 Night shift
+- [x] 09 Night shift (`docs/NIGHT_SHIFT.md`, `lab/brief.py`, `.github/workflows/desk.yml`, five scheduled tasks)
 - [ ] 10 Stress test and final check

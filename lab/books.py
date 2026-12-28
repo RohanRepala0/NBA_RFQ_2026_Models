@@ -1,8 +1,8 @@
 """Record both venues' order books before each tip: the exam's data.
 
-The daily job runs this every time it runs. For every game that tips in 5 to 45 minutes it saves
-one read of Kalshi's and Polymarket US's player points, rebounds and assists books, with the ask
-ladders on both sides, to lab/data/exam/books/<ET date>/<game>_<HHMM UTC>.json.gz. Public GETs
+The desk's workflow (.github/workflows/desk.yml) runs this every 10 minutes through the game
+hours. For every game that tips in 5 to 45 minutes it saves one read of Kalshi's and Polymarket
+US's player points, rebounds and assists books, with the ask ladders on both sides, to lab/data/exam/books/<ET date>/<game>_<HHMM UTC>.json.gz. Public GETs
 only, no key, no SportsGameOdds objects. Files are only ever added.
 
 python -m lab.books --record     record the games that are due now

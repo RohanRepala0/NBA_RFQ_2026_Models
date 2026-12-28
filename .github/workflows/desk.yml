@@ -1,0 +1,66 @@
+# The trading desk's books and paper engine, every 10 minutes through the game hours.
+#   lab/books.py    records both venues' books for each game 5 to 45 minutes from tip: the exam's data
+#   desk/engine.py  settles finished paper tickets, then prices games 5 to 20 minutes from tip
+#                   for the rules in reports/winners.csv
+# Public reads only, no key and no secrets. Nothing here places an order.
+name: Desk books and paper engine
+
+on:
+  schedule:
+    # Times are UTC, off the top of the hour. Tips run from about 17:00 to 03:30 UTC
+    # (noon to 10:30 pm ET). Ten minutes apart, a late start still leaves a read in each window.
+    - cron: "5-55/10 16-23 * * *"
+    - cron: "5-55/10 0-3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desk-books
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: Record both venues' books for the desk's exam
+        continue-on-error: true
+        run: python -m lab.books --record
+
+      - name: Run the paper engine
+        if: always()
+        continue-on-error: true
+        run: python -m desk.engine
+
+      - name: Commit the reads and the desk
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for f in lab/data/exam reports/desk.csv reports/desk_settled.csv reports/desk_refused.csv desk/data; do
+            if [ -e "$f" ]; then git add "$f"; fi
+          done
+          if git diff --cached --quiet; then
+            echo "Nothing to commit"
+            exit 0
+          fi
+          git commit -q -m "Desk: books and paper engine, $(TZ=America/New_York date '+%Y-%m-%d %H:%M') ET"
+          for attempt in 1 2 3; do
+            if git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME"; then
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1

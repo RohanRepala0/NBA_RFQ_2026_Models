@@ -48,7 +48,7 @@ LESSONS = config.REPO_DIR / "reports" / "lessons.md"          # the Coach's logs
 PROMOTIONS = config.REPO_DIR / "reports" / "promotions.csv"
 WEEKLY = config.REPO_DIR / "reports" / "weekly.md"
 LEADS = config.REPO_DIR / "reports" / "leads.jsonl"
-DESK = [config.REPO_DIR / "reports" / f for f in ("desk.csv", "desk_settled.csv", "desk_refused.csv")]
+DESK = [config.REPO_DIR / "reports" / f for f in ("desk.csv", "desk_settled.csv", "desk_refused.csv", "night.csv")]
 VERDICT_COLUMNS = ["trial_id", "checked_utc", "verdict", "reasons", "evidence", "tries_counted", "luck_bar"]
 WINNER_COLUMNS = ["rule", "trial_id", "checked_utc", "code", "code_sha256", "trades", "roi_after_costs", "t_stat", "luck_bar"]
 
