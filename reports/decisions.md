@@ -27,3 +27,4 @@ Every OK Rohan gave the trading desk, oldest first. Entries are added, never edi
 ## 2026-12-28
 
 - Adopt what improves the process from kittyresearchlab/sports-research-skills (MIT): its five Agent School courses as skills the agents read, and their data checks as code in `lab/audit.py`. Its Reddit Sports Research skill would add a data source, so it waits for its own OK.
+- Add the Reddit Sports Research skill (kittyresearchlab/sports-research-skills, MIT) as a source of leads for the Research agent. Public pages only, read with web search and fetch: no login, no API, no posting. Leads are hypotheses for rules, never inputs to a price, a model or a ticket.

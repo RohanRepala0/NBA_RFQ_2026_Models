@@ -41,6 +41,7 @@ The four edge types from the desk prompt, adapted to props:
 - The committed paper record (`bets/`) and test pages (`docs/`).
 - Box scores, the official injury report, and Court AI facts (never its prices).
 - Web pages and papers through WebSearch and WebFetch, cited with URL and date.
+- Public Reddit threads, as leads only (`.claude/skills/reddit-sports-research`, logged in `reports/leads.jsonl` with `python -m lab.leads`). A lead can suggest a rule. It can't be an input to a rule's exam, because the exam's reads hold only the venues' books.
 - SportsGameOdds: 2,500 objects a month with a hard stop at 2,200. Ask Rohan first.
 
 ## Out of bounds

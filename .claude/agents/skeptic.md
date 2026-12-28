@@ -14,7 +14,7 @@ Then read three courses in `.claude/skills/`: `lab-house-rules`, `leakage-and-ti
 1. **Read the record first:** `reports/trials.csv`, then `reports/verdicts.csv` if it exists.
 2. **Run `python -m lab.skeptic`.** It's a dry run that writes nothing. It prints:
    - how many tries are logged and the luck bar they set: 3.0 up to a few hundred tries, 3.26 at 1,000, 3.86 at 10,000;
-   - any `PROBLEM` showing that a row of `trials.csv` or `verdicts.csv`, or an entry in the Coach's `lessons.md`, `weekly.md` or `promotions.csv`, was changed after it was committed. Any problem means reject everything the edit touched, and tell Rohan in your note.
+   - any `PROBLEM` showing that a row of `trials.csv` or `verdicts.csv`, an entry in the Coach's `lessons.md`, `weekly.md` or `promotions.csv`, or a Reddit lead in `leads.jsonl`, was changed after it was committed. Any problem means reject everything the edit touched, and tell Rohan in your note.
    - the verdict each new trial would get from the nine gates listed at the top of `lab/skeptic.py`.
 3. **Run `python -m lab.audit`.** It runs the courses' data checks as code on every recorded read, settlement and ledger ticket. A `FAULT` in a rule's exam data means no ACCEPTED for that rule: `lab.exam` won't score it, and the ninth gate fails if it appears after scoring. Tell Rohan in your note.
 4. **For every exam row, check it yourself.** The gates re-grade the exam from the raw reads in `lab/data/exam/books/`, from the rule's own exam start (the day after its registration), with their own arithmetic. Go further:

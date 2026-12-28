@@ -22,6 +22,7 @@ reports/*
 !reports/lessons.md
 !reports/weekly.md
 !reports/promotions.csv
+!reports/leads.jsonl
 !reports/brief.md
 
 # python

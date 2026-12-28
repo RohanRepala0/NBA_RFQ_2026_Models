@@ -47,6 +47,7 @@ WINNERS = config.REPO_DIR / "reports" / "winners.csv"
 LESSONS = config.REPO_DIR / "reports" / "lessons.md"          # the Coach's logs: only ever added to
 PROMOTIONS = config.REPO_DIR / "reports" / "promotions.csv"
 WEEKLY = config.REPO_DIR / "reports" / "weekly.md"
+LEADS = config.REPO_DIR / "reports" / "leads.jsonl"
 VERDICT_COLUMNS = ["trial_id", "checked_utc", "verdict", "reasons", "evidence", "tries_counted", "luck_bar"]
 WINNER_COLUMNS = ["rule", "trial_id", "checked_utc", "code", "code_sha256", "trades", "roi_after_costs", "t_stat", "luck_bar"]
 
@@ -280,7 +281,7 @@ def main() -> int:
         return 0
     rows = trials.rows()
     print(f"{tries(rows)} tries logged; luck bar {luck_bar(tries(rows)):.2f}")
-    for p in [q for f in (trials.TRIALS, VERDICTS, LESSONS, WEEKLY, PROMOTIONS) if f.exists() for q in append_only(f)]:
+    for p in [q for f in (trials.TRIALS, VERDICTS, LESSONS, WEEKLY, PROMOTIONS, LEADS) if f.exists() for q in append_only(f)]:
         print(f"PROBLEM: {p}")
     new = review(write=a.write)
     for v in new:

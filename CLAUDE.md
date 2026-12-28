@@ -29,6 +29,7 @@ The desk's limits: no new tickets after a $100 loss in a day (2%), and a full st
 - Don't use SportsGameOdds' precomputed consensus fields (`fairOdds`, `bookOdds` and their variants).
 - No scraping of private or hidden endpoints.
 - Court AI: its facts and its own reads (matchup scores, minutes reads) may be shown, labeled as Court AI's and untested. Its prices are never turned into probabilities or edges and never enter our consensus.
+- Reddit: public threads only, read through web search and fetch, as leads. No login, Reddit API, posting or usernames in files. A lead is never an input to a price, the model or a ticket.
 - Log before the outcome. Tables are append-only.
 
 ## The desk's files (committed)
@@ -38,6 +39,7 @@ The desk's limits: no new tickets after a $100 loss in a day (2%), and a full st
 | `reports/decisions.md` | every OK Rohan gave, with the date | 02 |
 | `reports/playbook.md` | what the Research agent hunts for, and the luck bar in numbers | 03 |
 | `reports/ideas.md` | at most 5 testable rules a night, each with its source, reason and the fees it must beat | 03 |
+| `reports/leads.jsonl` | the Research agent's Reddit leads, each attributed, dated and labeled by how far it's verified (`python -m lab.leads`) | 03 |
 | `reports/trials.csv` | every test run, pass or fail, and each exam's registration | 04 |
 | `lab/data/exam/` | both venues' books before each tip, recorded by the daily job, and settlements; `python -m lab.audit` checks every row, and `lab.exam` won't score a rule on data that fails it | 04 |
 | `reports/verdicts.csv` | the Skeptic's ACCEPTED, REJECTED or REGISTERED for every trial, with the file and line | 05 |
@@ -60,7 +62,7 @@ Every paper ticket passes `risk.wall.check` or isn't placed. Its 13 checks are l
 - Never name the sportsbook that `REFERENCE_BOOKS` excludes, in any file. No Philadelphia featured example in docs. No build dates in docs; logs such as `decisions.md` and `trials.csv` carry dates. No model IDs in repo files; agent cards use `model: inherit`.
 - Never force-push. Never run `pkill -f`. Never log in to fcp.news. Don't open pull requests unless Rohan asks.
 - Never put backticked commands in unquoted shell heredocs.
-- The agents work by five Agent School courses in `.claude/skills/` (from kittyresearchlab/sports-research-skills, MIT): `lab-house-rules`, `leakage-and-timing`, `agreement-is-not-validation`, `hindsight-labels` and `reviewing-a-result`. Each agent card names the ones it reads. Where a course differs from this file, this file wins.
+- The agents work by five Agent School courses in `.claude/skills/` (from kittyresearchlab/sports-research-skills, MIT, which also gives the Research agent its `reddit-sports-research` skill): `lab-house-rules`, `leakage-and-timing`, `agreement-is-not-validation`, `hindsight-labels` and `reviewing-a-result`. Each agent card names the ones it reads. Where a course differs from this file, this file wins.
 - Pages and charts follow [`.claude/skills/deslop-ui`](.claude/skills/deslop-ui/SKILL.md) (from gwevans/skills, MIT). Where it differs from other chart guidance, it wins: square marks, straight lines, no share bars. The project's own rules still come first, so Court AI's reads stay labeled as its own on every page.
 
 ## Build progress
