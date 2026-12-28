@@ -4,11 +4,11 @@ Five scheduled tasks run every night, on US Eastern time. Each one starts a fres
 
 | ET | Task | The job | What it commits |
 |---|---|---|---|
-| 1:38 am | Research | the `research` agent's night, as its card says | `reports/ideas.md`, `reports/leads.jsonl` |
-| 2:41 am | Quant | the `quant` agent's night | `lab/strategies/`, `lab/exam.py`, `reports/trials.csv` |
-| 4:39 am | Skeptic | the `skeptic` agent's night | `reports/verdicts.csv`, `reports/winners.csv` |
-| 5:41 am | Coach | the `coach` agent's night, and on Sundays its weekly review | `reports/lessons.md`, `reports/weekly.md`, `reports/promotions.csv`, `reports/trials.csv` |
-| 7:11 am | Brief | `python -m lab.brief --write`, ready before 7:30 | `reports/brief.md` |
+| 1:34 am | Research | the `research` agent's night, as its card says | `reports/ideas.md`, `reports/leads.jsonl` |
+| 2:37 am | Quant | the `quant` agent's night | `lab/strategies/`, `lab/exam.py`, `reports/trials.csv` |
+| 4:35 am | Skeptic | the `skeptic` agent's night | `reports/verdicts.csv`, `reports/winners.csv` |
+| 5:37 am | Coach | the `coach` agent's night, and on Sundays its weekly review | `reports/lessons.md`, `reports/weekly.md`, `reports/promotions.csv`, `reports/trials.csv` |
+| 7:07 am | Brief | `python -m lab.brief --write`, ready before 7:30 | `reports/brief.md` |
 
 Each task also adds one row to `reports/night.csv` saying how it ended, so the brief shows a task that failed or never ran.
 

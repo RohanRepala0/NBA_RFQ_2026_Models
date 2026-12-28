@@ -62,7 +62,7 @@ Only the paper engine (`python -m desk.engine`, every 10 minutes through the gam
 
 ## Night shift
 
-Five scheduled tasks run each night, on US Eastern time: Research at 1:38 am, Quant at 2:41, Skeptic at 4:39, Coach at 5:41 and the brief at 7:11, ready before 7:30. Each one is a fresh session that follows [`docs/NIGHT_SHIFT.md`](docs/NIGHT_SHIFT.md), logs how it ended to `reports/night.csv`, and pushes to `claude/beautiful-newton-8x7xet`. A night session can't ask Rohan anything, so whatever needs his OK is logged as blocked and becomes the brief's decision. Each task spends usage credits.
+Five scheduled tasks run each night, on US Eastern time: Research at 1:34 am, Quant at 2:37, Skeptic at 4:35, Coach at 5:37 and the brief at 7:07, ready before 7:30. They're named "NBA night shift: ..." in Rohan's scheduled tasks. Each one is a fresh session that follows [`docs/NIGHT_SHIFT.md`](docs/NIGHT_SHIFT.md), logs how it ended to `reports/night.csv`, and pushes to `claude/beautiful-newton-8x7xet`. A night session can't ask Rohan anything, so whatever needs his OK is logged as blocked and becomes the brief's decision. Each task spends usage credits.
 
 ## Working rules
 
