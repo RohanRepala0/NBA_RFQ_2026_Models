@@ -12,6 +12,8 @@ Five scheduled tasks run every night, on US Eastern time. Each one starts a fres
 
 Each task also adds one row to `reports/night.csv` saying how it ended, so the brief shows a task that failed or never ran.
 
+Each scheduled task needs this repo added under its own settings, or it can read the repo but not push. So each one first checks that it can push, and if it can't, it stops before doing any work. Otherwise it would lose its work, and for the Quant that includes the tries it logged.
+
 The paper engine isn't a night task. It runs with the exam's book recorder every 10 minutes through the game hours, in `.github/workflows/desk.yml`. `risk/KILL` stops the engine. The night shift doesn't trade, so it goes on.
 
 ## Every task, in order
