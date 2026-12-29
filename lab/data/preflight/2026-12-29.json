@@ -1,0 +1,80 @@
+{
+ "checked_utc": "2026-12-29 17:07:43",
+ "et_date": "2026-12-29",
+ "games": [
+  {
+   "game": "CHI @ ATL",
+   "tip_utc": "2026-12-30 00:00:00",
+   "kalshi_markets": 141,
+   "polymarket_markets": 170,
+   "polymarket_parse_errors": 0,
+   "on_both": 36
+  },
+  {
+   "game": "LAC @ IND",
+   "tip_utc": "2026-12-30 00:00:00",
+   "kalshi_markets": 104,
+   "polymarket_markets": 118,
+   "polymarket_parse_errors": 0,
+   "on_both": 22
+  },
+  {
+   "game": "ORL @ CHA",
+   "tip_utc": "2026-12-30 00:00:00",
+   "kalshi_markets": 140,
+   "polymarket_markets": 150,
+   "polymarket_parse_errors": 0,
+   "on_both": 34
+  },
+  {
+   "game": "MIA @ DAL",
+   "tip_utc": "2026-12-30 01:00:00",
+   "kalshi_markets": 149,
+   "polymarket_markets": 193,
+   "polymarket_parse_errors": 0,
+   "on_both": 39
+  },
+  {
+   "game": "MIL @ OKC",
+   "tip_utc": "2026-12-30 01:00:00",
+   "kalshi_markets": 142,
+   "polymarket_markets": 185,
+   "polymarket_parse_errors": 0,
+   "on_both": 38
+  },
+  {
+   "game": "SAS @ MEM",
+   "tip_utc": "2026-12-30 01:00:00",
+   "kalshi_markets": 134,
+   "polymarket_markets": 143,
+   "polymarket_parse_errors": 0,
+   "on_both": 31
+  },
+  {
+   "game": "BKN @ POR",
+   "tip_utc": "2026-12-30 03:00:00",
+   "kalshi_markets": 125,
+   "polymarket_markets": 122,
+   "polymarket_parse_errors": 0,
+   "on_both": 27
+  },
+  {
+   "game": "PHI @ SAC",
+   "tip_utc": "2026-12-30 03:00:00",
+   "kalshi_markets": 130,
+   "polymarket_markets": 134,
+   "polymarket_parse_errors": 0,
+   "on_both": 27
+  },
+  {
+   "game": "HOU @ LAL",
+   "tip_utc": "2026-12-30 03:30:00",
+   "kalshi_markets": 121,
+   "polymarket_markets": 134,
+   "polymarket_parse_errors": 0,
+   "on_both": 29
+  }
+ ],
+ "problems": [],
+ "warnings": []
+}
