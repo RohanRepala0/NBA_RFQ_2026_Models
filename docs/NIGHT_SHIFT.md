@@ -1,6 +1,6 @@
 # Night shift
 
-Five scheduled tasks run every night, on US Eastern time. Each one starts a fresh cloud session on a new copy of this repo, does one job, commits, pushes and ends. Each one spends usage credits. Rohan turns them on or off in his list of scheduled tasks on claude.ai.
+Five scheduled tasks run every night, on US Eastern time. Each one wakes its own cloud session, named "NBA night shift: ...", which has this repo attached and can push. The session pulls, does one job, commits and pushes. Each run spends usage credits. Rohan turns the tasks on or off in his list of scheduled tasks on claude.ai.
 
 | ET | Task | The job | What it commits |
 |---|---|---|---|
@@ -12,7 +12,9 @@ Five scheduled tasks run every night, on US Eastern time. Each one starts a fres
 
 Each task also adds one row to `reports/night.csv` saying how it ended, so the brief shows a task that failed or never ran.
 
-Each scheduled task needs this repo added under its own settings, or it can read the repo but not push. So each one first checks that it can push, and if it can't, it stops before doing any work. Otherwise it would lose its work, and for the Quant that includes the tries it logged.
+A session that starts fresh for each run gets a copy of the repo it can read but not push to, so each task wakes a session made with the repo attached instead. Each run still checks that it can push first, and if it can't, it stops before doing any work. Otherwise it would lose its work, and for the Quant that includes the tries it logged.
+
+Each session keeps its history from night to night, so runs slowly grow longer. If they get slow or costly, start a new session with the repo attached and point the task at it.
 
 The paper engine isn't a night task. It runs with the exam's book recorder every 10 minutes through the game hours, in `.github/workflows/desk.yml`. `risk/KILL` stops the engine. The night shift doesn't trade, so it goes on.
 

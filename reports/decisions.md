@@ -30,3 +30,7 @@ Every OK Rohan gave the trading desk, oldest first. Entries are added, never edi
 - Add the Reddit Sports Research skill (kittyresearchlab/sports-research-skills, MIT) as a source of leads for the Research agent. Public pages only, read with web search and fetch: no login, no API, no posting. Leads are hypotheses for rules, never inputs to a price, a model or a ticket.
 - Page 09, the night shift: five scheduled tasks a night on US Eastern time (Research 1:38 am, Quant 2:41, Skeptic 4:39, Coach 5:41, brief 7:11), each a fresh session that spends usage credits and pushes to `claude/beautiful-newton-8x7xet`. The exam's book recorder and the paper engine move to their own GitHub workflow, every 10 minutes through the game hours, free on a public repo.
 - The night tasks start a few minutes earlier than first written, off the top of the hour: Research 1:34 am, Quant 2:37, Skeptic 4:35, Coach 5:37, brief 7:07 ET.
+
+## 2026-12-29
+
+- The night tasks wake their own sessions, one per task, each made with the repo attached, in place of a fresh session per run. Three test runs of the brief as a fresh session could read the repo but were refused at the push.
