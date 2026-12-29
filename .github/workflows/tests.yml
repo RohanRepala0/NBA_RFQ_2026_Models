@@ -1,0 +1,40 @@
+# Every test on every push and pull request (edge-machine's PR tests, adapted). Among them
+# tests/test_gate.py, which fails if reports/winners.csv lists a rule the Skeptic didn't accept,
+# so the gate can't be skipped by editing the file.
+#
+# Read-only: no secrets, no push. Pushes made by the desk and daily-job workflows don't start it
+# (GitHub doesn't start a workflow from another workflow's push), so it runs on the night shift's
+# pushes and on pushes made by hand. lab.health reads its last result for the brief.
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: Tests (offline)
+        run: python -m pytest -q

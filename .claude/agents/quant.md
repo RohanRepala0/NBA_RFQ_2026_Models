@@ -21,6 +21,7 @@ Then read four courses in `.claude/skills/`: `lab-house-rules`, `leakage-and-tim
 
    Roll forward in time: tune on earlier dates, check on the next ones. Log every practice run, every version included, with `lab.trials.append`, stage `practice`.
 5. **Register the exam once the rule is ready.** Append one row with stage `exam-registered`, the file's SHA-256 (`lab.trials.sha256`) and its end (a ticket count or a date, whichever comes first). Then add the rule to `lab.exam.RULES`. Its exam starts the day after the registration (`lab.exam.exam_start`), so no game played before then is in it. From then on the file is frozen: any change is a new rule with a new registration.
+   A rule that buys one side, rather than a pair that covers every outcome, registers its blind control with its exam (the playbook's "A rule that buys one side needs a blind control"). The first such rule also builds the one-leg exam grader, with tests.
 6. **Check status with `python -m lab.exam`.** It shows counts only. Score with `python -m lab.exam --score <rule>` only after the registered end; before that it refuses. The verdict belongs to the Skeptic.
 7. **Run the tests, then commit and push** `lab/` and `reports/trials.csv`. The session is a fresh copy, so an unpushed file is lost.
 

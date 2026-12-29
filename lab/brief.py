@@ -5,7 +5,7 @@
     python -m lab.brief --log research done "2 rules"           log how a night task ended
 
 Every number comes from a file or a run in the project: the desk's tickets, the exams, the logs
-the night shift appends to, and git. Only the decision and its reason are the agent's words,
+the night shift appends to, git, and GitHub's record of the project's own workflow runs (lab.health). Only the decision and its reason are the agent's words,
 and the brief labels them so. reports/night.csv gets one row per night task, added and never
 edited, so a task that failed or never ran shows up here instead of going quiet.
 """
@@ -70,10 +70,11 @@ def _since(rows: list[dict], field: str, since: datetime) -> list[dict]:
     return out
 
 
-def gather(now: datetime) -> dict:
-    """Every fact in the brief, from the project's files and runs."""
+def gather(now: datetime, fetch=None) -> dict:
+    """Every fact in the brief, from the project's files and runs. `fetch` reads GitHub's record of
+    the workflow runs (lab.health.fetch_runs by default)."""
     from desk import engine
-    from lab import audit, books, exam, leads, skeptic, trials
+    from lab import audit, books, exam, health, leads, skeptic, trials
     since = now - timedelta(hours=24)
     desk_lines: list[str] = []
     engine.status(engine.Paths(), lambda: now, desk_lines.append)
@@ -106,6 +107,7 @@ def gather(now: datetime) -> dict:
         "night": _since(_rows(NIGHT), "logged_utc", since),
         "commits": git,
         "faults": faults, "edited": edited,
+        "health": health.check(now, fetch or health.fetch_runs),
     }
 
 
@@ -117,7 +119,8 @@ def _newest_heading(path: Path) -> str | None:
 
 
 def render(f: dict, decision: str = "", why: str = "") -> str:
-    out = [f"# Brief for {f['et_date']}", "", f"Written {f['now']} UTC from the project's files. Every number below comes from them.", ""]
+    out = [f"# Brief for {f['et_date']}", "", f"Written {f['now']} UTC from the project's files and GitHub's record of its "
+           "workflow runs. Every number below comes from them.", ""]
     out += ["## The decision for Rohan", ""]
     if decision.strip():
         out += [f"The night shift's call, not a result: {' '.join(decision.split())}", ""]
@@ -126,12 +129,16 @@ def render(f: dict, decision: str = "", why: str = "") -> str:
     else:
         out += ["Nothing needs you this morning.", ""]
     out += ["## Problems", ""]
-    if f["faults"] or f["edited"]:
+    unwell = [h for h in f.get("health", []) if h["status"] in ("stale", "problem")]
+    if f["faults"] or f["edited"] or unwell:
         out += [f"- {len(f['faults'])} data fault(s) in `python -m lab.audit`" + (f", first: {f['faults'][0]}" if f["faults"] else "")] if f["faults"] else []
         out += [f"- An append-only log was edited: {p}" for p in f["edited"]]
+        out += [f"- {h['part'].capitalize()} is {h['status']}: {h['says']}" for h in unwell]
     else:
-        out += ["None. The audit is clean and no log was edited."]
+        out += ["None. The audit is clean, no log was edited and every part that can be checked is running."]
     out += [""]
+    if f.get("health"):
+        out += ["## Health", ""] + [f"- {h['part'].capitalize()}: {h['status']}. {h['says']}" for h in f["health"]] + [""]
     out += ["## The night shift", ""]
     ran = {r["task"]: r for r in f["night"]}
     for task in ("research", "quant", "skeptic", "coach"):

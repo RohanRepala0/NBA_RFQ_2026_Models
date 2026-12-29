@@ -17,6 +17,10 @@ Gates, every one of which must pass:
   8. both halves of the exam made money
   9. the exam's data still passes lab.audit: reads stamped before tip, no duplicate games,
      settlements that agree with each other (lab.exam won't score data that fails it)
+ 10. the evidence test (from edge-machine's false-discovery check), on the re-run: tickets on
+     10 or more separate nights; the t-stat still clears the luck bar when each night's tickets
+     are allowed to move together (one night's players share a slate, a scratch, a rule's bad
+     read); and the exam is still up without its single best night
 
 Verdicts go to reports/verdicts.csv, one row per trial, added and never edited. An exam
 registration gets REGISTERED: it's a promise to take the exam, not a result. winners.csv is
@@ -41,6 +45,7 @@ from . import audit, books, exam, trials
 FLOOR = 3.0                      # Harvey, Liu and Zhu's bar for a new factor; never lowered
 EULER_GAMMA = 0.5772156649
 MIN_TRADES = 100
+MIN_NIGHTS = 10                  # separate nights: tickets on one night move together
 REPRODUCE_PP = 1.0               # percentage points of return a re-run may differ by
 VERDICTS = config.REPO_DIR / "reports" / "verdicts.csv"
 WINNERS = config.REPO_DIR / "reports" / "winners.csv"
@@ -89,11 +94,41 @@ def number(text: str) -> float | None:
         return None
 
 
+def evidence(tickets: list[tuple[str, float, float, float]]) -> dict:
+    """The evidence test's numbers from (night, return per $1, P&L, staked) for each ticket.
+
+    t_by_night is the mean return over the larger of two errors: the plain one, and one that lets
+    each night's tickets move together (cluster-robust, with the small-sample correction G / (G - 1)).
+    without_best_night_pct is the return once the night with the biggest P&L is taken out."""
+    n = len(tickets)
+    nights = sorted({t[0] for t in tickets})
+    out = {"nights": len(nights), "t_by_night": None, "without_best_night_pct": None}
+    if n < 2:
+        return out
+    mean = sum(t[1] for t in tickets) / n
+    plain = math.sqrt(sum((t[1] - mean) ** 2 for t in tickets) / (n - 1) / n)
+    by: dict[str, list] = {}
+    for t in tickets:
+        by.setdefault(t[0], []).append(t)
+    g = len(by)
+    clustered = (math.sqrt(sum(sum(x[1] - mean for x in rows) ** 2 for rows in by.values()) * g / (g - 1)) / n
+                 if g > 1 else math.inf)
+    err = max(plain, clustered)
+    out["t_by_night"] = (math.inf if mean > 0 else 0.0) if err == 0 else mean / err
+    if g > 1:
+        best = max(by, key=lambda d: sum(x[2] for x in by[d]))
+        rest = [x for d, rows in by.items() if d != best for x in rows]
+        staked = sum(x[3] for x in rest)
+        out["without_best_night_pct"] = 100 * sum(x[2] for x in rest) / staked if staked else None
+    return out
+
+
 def regrade(rule: str) -> dict:
     """The exam again from the raw reads, with arithmetic that doesn't use lab.exam's grader."""
     mod = importlib.import_module(exam.RULES[rule]["module"])
     values = exam._cached_settlements()
     out = {"trades": 0, "staked": 0.0, "pnl": 0.0, "unsettled": 0, "cost_errors": [], "after_tip": []}
+    each = []
     for path in books.one_per_game(books.reads(start=exam.exam_start(rule))):
         doc = books.load(path)
         if not doc["minutes_before_tip"] > 0 or not doc["read_utc"] < doc["tip_utc"]:
@@ -112,7 +147,9 @@ def regrade(rule: str) -> dict:
             out["trades"] += 1
             out["staked"] += n * legs
             out["pnl"] += n * (yes + 1 - no_market_yes - legs)
+            each.append((doc["et_date"], (yes + 1 - no_market_yes - legs) / legs, n * (yes + 1 - no_market_yes - legs), n * legs))
     out["roi_pct"] = 100 * out["pnl"] / out["staked"] if out["staked"] else None
+    out.update(evidence(each))
     out["data_faults"] = audit.exam_faults(exam.exam_start(rule))
     return out
 
@@ -159,6 +196,16 @@ def gates(row: dict, bar: float, rerun: dict | None = None) -> list[str]:
     halves = span(row["halves"])
     if halves is None or min(halves) <= 0:
         fails.append(f"the two halves didn't both make money ({row['halves'] or 'no halves on record'})")
+    if rerun is not None and "nights" in rerun:
+        if rerun["nights"] < MIN_NIGHTS:
+            fails.append(f"tickets on {rerun['nights']} separate night{'' if rerun['nights'] == 1 else 's'}, under {MIN_NIGHTS}")
+        tn = rerun["t_by_night"]
+        if tn is None or tn < bar:
+            fails.append("no t-stat by night on the re-run" if tn is None else
+                         f"t-stat {tn:.2f} once each night's tickets move together, under the luck bar of {bar:.2f}")
+        wb = rerun["without_best_night_pct"]
+        if wb is None or wb <= 0:
+            fails.append("not up without its best night" + ("" if wb is None else f" ({wb:+.1f}%)"))
     return fails
 
 
@@ -250,6 +297,17 @@ def reject(trial_id: str, reason: str, evidence: str) -> dict:
 
 def rebuild_winners() -> list[dict]:
     """winners.csv from the verdicts: a trial is a winner if its last verdict is ACCEPTED."""
+    out = expected_winners()
+    with WINNERS.open("w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=WINNER_COLUMNS)
+        w.writeheader()
+        w.writerows(out)
+    return out
+
+
+def expected_winners() -> list[dict]:
+    """The rows winners.csv must hold: every trial whose last verdict is ACCEPTED, and nothing else
+    (tests/test_gate.py holds the committed file to this)."""
     last: dict[str, dict] = {}
     if VERDICTS.exists():
         with VERDICTS.open(newline="") as fh:
@@ -263,10 +321,6 @@ def rebuild_winners() -> list[dict]:
             out.append({"rule": r["rule"], "trial_id": tid, "checked_utc": v["checked_utc"], "code": r["code"],
                         "code_sha256": r["code_sha256"], "trades": r["trades"], "roi_after_costs": r["roi_after_costs"],
                         "t_stat": r["t_stat"], "luck_bar": v["luck_bar"]})
-    with WINNERS.open("w", newline="") as fh:
-        w = csv.DictWriter(fh, fieldnames=WINNER_COLUMNS)
-        w.writeheader()
-        w.writerows(out)
     return out
 
 

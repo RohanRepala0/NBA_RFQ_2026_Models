@@ -1,6 +1,7 @@
 import csv
 import gzip
 import json
+import math
 import subprocess
 
 import pytest
@@ -112,3 +113,34 @@ def test_append_only_catches_an_edited_row(tmp_path, monkeypatch):
     assert "uncommitted edits" in skeptic.append_only(f)[0]
     git("commit", "-qam", "three")
     assert "lost or changed rows" in skeptic.append_only(f)[0]
+
+
+def nights_of(rets_by_night):
+    return [(f"2027-01-{i + 1:02d}", r, r * 10, 10.0) for i, rets in enumerate(rets_by_night) for r in rets]
+
+
+def test_the_evidence_test_counts_nights_not_tickets_when_a_nights_tickets_move_together():
+    # 12 nights of 10 tickets each; every ticket on a night does the same thing.
+    nights = [[0.30] * 10 if i % 3 else [-0.25] * 10 for i in range(12)]
+    ev = skeptic.evidence(nights_of(nights))
+    flat = [r for night in nights for r in night]
+    mean = sum(flat) / len(flat)
+    plain_t = mean / (math.sqrt(sum((r - mean) ** 2 for r in flat) / (len(flat) - 1)) / math.sqrt(len(flat)))
+    assert ev["nights"] == 12 and plain_t > 3 > ev["t_by_night"] > 0          # 120 tickets look like more than 12 nights are
+
+
+def test_an_exam_carried_by_one_night_isnt_up_without_it():
+    ev = skeptic.evidence(nights_of([[2.0] * 10] + [[-0.05] * 10] * 11))
+    assert ev["without_best_night_pct"] == pytest.approx(-5.0) and ev["nights"] == 12
+    assert skeptic.evidence(nights_of([[0.1, 0.2]]))["without_best_night_pct"] is None     # one night: nothing left
+
+
+def test_the_evidence_gates_reject_few_nights_a_low_t_by_night_or_one_lucky_night():
+    ok = {"trades": 120, "roi_pct": 2.5, "cost_errors": [], "after_tip": [], "nights": 12, "t_by_night": 3.5,
+          "without_best_night_pct": 1.2}
+    assert skeptic.gates(GOOD, 3.0, ok) == []
+    assert skeptic.gates(GOOD, 3.0, {**ok, "nights": 9}) == ["tickets on 9 separate nights, under 10"]
+    assert skeptic.gates(GOOD, 3.0, {**ok, "t_by_night": 2.4}) == [
+        "t-stat 2.40 once each night's tickets move together, under the luck bar of 3.00"]
+    assert skeptic.gates(GOOD, 3.0, {**ok, "without_best_night_pct": -0.3}) == ["not up without its best night (-0.3%)"]
+    assert skeptic.gates(GOOD, 3.0, {**ok, "without_best_night_pct": None}) == ["not up without its best night"]

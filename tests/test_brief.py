@@ -40,6 +40,14 @@ def test_problems_are_listed_first_after_the_decision():
     assert "None. The audit is clean" in brief.render(facts())
 
 
+def test_a_part_that_stopped_running_is_a_problem_even_when_the_audit_is_clean():
+    stale = {"part": "daily job", "status": "stale", "says": "no successful run on GitHub yet"}
+    unknown = {"part": "tests", "status": "unknown", "says": "can't tell: no finished run yet"}
+    text = brief.render(facts(health=[stale, unknown]))
+    assert "- Daily job is stale: no successful run on GitHub yet" in text and "None. The audit" not in text
+    assert "## Health" in text and "- Tests: unknown. can't tell" in text
+
+
 def test_the_log_takes_known_tasks_and_outcomes_and_only_grows(tmp_path):
     f = tmp_path / "night.csv"
     r = brief.log("skeptic", "nothing to do", "  no new\ntrials ", NOW, f)
@@ -52,8 +60,12 @@ def test_the_log_takes_known_tasks_and_outcomes_and_only_grows(tmp_path):
             brief.log(task, outcome, "", NOW, f)
 
 
+def offline(workflow, success):
+    raise OSError("offline in tests")
+
+
 def test_the_real_project_gives_a_brief():
-    text = brief.render(brief.gather(NOW))
+    text = brief.render(brief.gather(NOW, fetch=offline))
     for heading in ("## The decision for Rohan", "## Problems", "## The night shift", "## The desk", "## Exams", "## In the last 24 hours"):
         assert heading in text
     assert "R1: registered as T027" in text
