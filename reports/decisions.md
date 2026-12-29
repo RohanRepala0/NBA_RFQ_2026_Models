@@ -34,3 +34,4 @@ Every OK Rohan gave the trading desk, oldest first. Entries are added, never edi
 ## 2026-12-29
 
 - The night tasks wake their own sessions, one per task, each made with the repo attached, in place of a fresh session per run. Three test runs of the brief as a fresh session could read the repo but were refused at the push.
+- Page 10, the stress test and final check ("start page 10 now"): seven failures adapted to props, ending with why the desk could still fail. No go-live step. Three fixes from it: the engine refuses and logs a ticket whose second book read fails, the recorder goes on to the next game when one can't be read, and the desk workflow starts at 15:05 UTC so noon tips are covered after the clock change on Mar 14.

@@ -7,10 +7,12 @@ name: Desk books and paper engine
 
 on:
   schedule:
-    # Times are UTC, off the top of the hour. Tips run from about 17:00 to 03:30 UTC
-    # (noon to 10:30 pm ET). Ten minutes apart, a late start still leaves a read in each window.
-    - cron: "5-55/10 16-23 * * *"
-    - cron: "5-55/10 0-3 * * *"
+    # Times are UTC, off the top of the hour. Tips run from noon to 10:30 pm ET: 17:00 to
+    # 03:30 UTC in winter, and 16:00 to 02:30 UTC after the clock change on Mar 14, so the day
+    # starts at 15:05 UTC. Ten minutes apart, a late start still leaves a read in each window.
+    # tests/test_stress.py checks every tip has a run 5 to 20 minutes before it.
+    - cron: "5,15,25,35,45,55 15-23 * * *"
+    - cron: "5,15,25,35,45,55 0-3 * * *"
   workflow_dispatch:
 
 permissions:

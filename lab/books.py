@@ -89,7 +89,10 @@ def save(doc: dict, out: Path) -> Path:
     return out
 
 
-def record(now: datetime | None = None, root: Path | None = None, session=None) -> list[Path]:
+def record(now: datetime | None = None, root: Path | None = None, session=None,
+           problems: list[str] | None = None) -> list[Path]:
+    """Read every due game. A game that can't be read is added to `problems` and skipped, so the
+    games after it are still read."""
     import requests
 
     now = now or utcnow()
@@ -101,7 +104,14 @@ def record(now: datetime | None = None, root: Path | None = None, session=None) 
         out = path_for(g, now, root)
         if out.exists():
             continue
-        written.append(save(read_game(g, tip, k, reader, session, now), out))
+        try:
+            doc = read_game(g, tip, k, reader, session, now)
+        except Exception as exc:
+            if problems is None:
+                raise
+            problems.append(f"couldn't read {g[1]} @ {g[2]}: {exc}")
+            continue
+        written.append(save(doc, out))
     return written
 
 
@@ -133,13 +143,16 @@ def main() -> int:
     ap.add_argument("--record", action="store_true")
     ap.add_argument("--list", action="store_true")
     a = ap.parse_args()
+    problems = []
     if a.record:
-        for p in record():
+        for p in record(problems=problems):
             print(f"recorded {p.relative_to(config.REPO_DIR)}")
+        for p in problems:
+            print(f"PROBLEM: {p}")
     if a.list or not a.record:
         paths = reads()
         print(f"{len(paths)} reads, {len(one_per_game(paths))} games")
-    return 0
+    return 1 if problems else 0
 
 
 if __name__ == "__main__":

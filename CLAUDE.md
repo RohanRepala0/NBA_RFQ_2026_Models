@@ -51,6 +51,7 @@ The desk's limits: no new tickets after a $100 loss in a day (2%), and a full st
 | `risk/` | the risk wall (`risk/wall.py`) and its limits (`risk/limits.py`); `risk/KILL`, if Rohan adds it, stops the desk | 07 |
 | `reports/brief.md` | the 07:30 ET brief, with the one decision it needs from Rohan (`python -m lab.brief`) | 09 |
 | `reports/night.csv` | how each night task ended, one row each, so a task that failed or never ran shows in the brief | 09 |
+| `docs/STRESS_TEST.md` | the seven failures the desk was pushed through (`tests/test_stress.py`), the final check, and why the desk could still fail (`python -m lab.stress`) | 10 |
 
 The other files in `reports/` are generated and git-ignored. Night-shift sessions start on a fresh copy of the project, so they commit and push these files before they end. Otherwise the count of tries is lost.
 
@@ -85,4 +86,4 @@ The desk is built one page at a time, and each page needs Rohan's OK before the 
 - [x] 07 Risk wall (`risk/wall.py`, `risk/limits.py`, `tests/test_risk.py`)
 - [x] 08 Paper engine (`desk/engine.py`, `desk/fills.py`, `tests/test_desk.py`)
 - [x] 09 Night shift (`docs/NIGHT_SHIFT.md`, `lab/brief.py`, `.github/workflows/desk.yml`, five scheduled tasks)
-- [ ] 10 Stress test and final check
+- [x] 10 Stress test and final check (`docs/STRESS_TEST.md`, `tests/test_stress.py`)

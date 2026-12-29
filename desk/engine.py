@@ -18,8 +18,9 @@ Each pass:
      takes whichever ask is cheaper after its venue's fee. Just before the wall, the legs'
      books are read again. The ticket is cut to the room the wall allows and to what those
      books offer, and never past the rule's own price limit per contract, fees included (its
-     max_cost or MAX_COST; for a rule with neither, the price it saw). Then risk.wall.check: a placed ticket goes to reports/desk.csv, a refused one to
-     reports/desk_refused.csv with every reason.
+     max_cost or MAX_COST; for a rule with neither, the price it saw). If that second read
+     fails, the ticket is refused with the error. Then risk.wall.check: a placed ticket goes to
+     reports/desk.csv, a refused one to reports/desk_refused.csv with every reason.
 
 A restart can't place a ticket twice. A lock lets one pass run at a time. A game with a saved
 read isn't priced again. A ticket's id comes from its rule, slate, game, player and stat, so the
@@ -255,7 +256,10 @@ def build(rule: str, module, rt: dict, doc: dict, read_file: str, rows: list[dic
     else:
         t["sized_usd"] = round(at * own, 2)
         upto = at
-    read_at, fresh_books = source.quotes([(g["venue"], g["ticker"]) for g in legs], clock)
+    try:
+        read_at, fresh_books = source.quotes([(g["venue"], g["ticker"]) for g in legs], clock)
+    except Exception as exc:              # a timeout here is a refusal on file, never a lost game
+        return t, [f"engine: couldn't read the books again: {exc}"]
     fresh = [{**g, "ladder": (fresh_books.get((g["venue"], g["ticker"])) or {}).get(g["side"].lower()) or []} for g in legs]
     room = wall.room_usd(t, rows)
     n, q = _fit(fresh, upto, room, dearest)
@@ -376,6 +380,7 @@ def _pass(source, clock, paths: Paths, out) -> int:
                 if why:
                     _append(paths.refused, REFUSED_FIELDS, [{**t, "logged_utc": f"{clock():{FMT}}", "reasons": "; ".join(why), "ticket": t}])
                     out(f"  refused {t['player']} {t['stat']}: {'; '.join(why)}")
+                    ok = ok and not any(w.startswith("engine: couldn't read the books again") for w in why)
                     continue
                 t["placed_utc"] = f"{clock():{FMT}}"
                 _append(paths.tickets, TICKET_FIELDS, [t])
