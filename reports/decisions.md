@@ -35,3 +35,4 @@ Every OK Rohan gave the trading desk, oldest first. Entries are added, never edi
 
 - The night tasks wake their own sessions, one per task, each made with the repo attached, in place of a fresh session per run. Three test runs of the brief as a fresh session could read the repo but were refused at the push.
 - Page 10, the stress test and final check ("start page 10 now"): seven failures adapted to props, ending with why the desk could still fail. No go-live step. Three fixes from it: the engine refuses and logs a ticket whose second book read fails, the recorder goes on to the next game when one can't be read, and the desk workflow starts at 15:05 UTC so noon tips are covered after the clock change on Mar 14.
+- R1's exam counts its 3 Dec 26 games (POR@WAS, CHA@ATL, IND@UTA), even though the Skeptic found that 10 of their exam reads and R1's own file first appear in git in e8502fc at 22:22 UTC, after those games tipped ("Count Dec 26 games").
