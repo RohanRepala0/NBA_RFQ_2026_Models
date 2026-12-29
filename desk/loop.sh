@@ -2,9 +2,10 @@
 # One desk run (.github/workflows/desk.yml): a pass every 10 minutes while a game is near, a save
 # after every pass, then the next run, until the night's last window has closed (desk/clock.py).
 #
-# A pass: pull, check both venues once a day (lab.preflight), record the books (lab.books), run
-# the paper engine (desk.engine), commit and push. Pulling first means a KILL file Rohan adds to
-# risk/ stops the engine at the next pass. Nothing here places an order.
+# Each run first checks both venues once a day (lab.preflight), so a format change shows in the
+# afternoon, not at the first tip. A pass: pull, record the books (lab.books), run the paper
+# engine (desk.engine), commit and push. Pulling first means a KILL file Rohan adds to risk/
+# stops the engine at the next pass. Nothing here places an order.
 set -uo pipefail
 
 BRANCH="${BRANCH:-${GITHUB_REF_NAME:-claude/beautiful-newton-8x7xet}}"
@@ -34,6 +35,9 @@ save() {
   return 1
 }
 
+python -m lab.preflight --once-a-day || status=1
+save || status=1
+
 while :; do
   wait=$(python -m desk.clock --wait --last "$last" --until "$until") || wait=done
   if [ "$wait" = "done" ]; then
@@ -46,7 +50,7 @@ while :; do
   last=$(date +%s)
   echo "Pass at $(date -u '+%H:%M') UTC"
   git pull -q --rebase --autostash origin "$BRANCH" || echo "PROBLEM: couldn't pull before this pass"
-  python -m lab.preflight --once-a-day || status=1
+  python -m lab.preflight --once-a-day || status=1        # if the day changed during the run
   python -m lab.books --record || status=1
   python -m desk.engine || status=1
   save || status=1

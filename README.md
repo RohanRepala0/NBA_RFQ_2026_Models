@@ -14,7 +14,7 @@ Research only: this tool doesn't connect to any venue account and doesn't place 
 pip install -r requirements.txt          # Python 3.11+
 export SPORTS_ODDS_API_KEY=...           # or put it in .env (git-ignored); never commit it
 export COLD_START_BANKROLL_USD=1000     # optional: turns on suggested contract counts (never read from any account)
-python -m pytest -q                      # 181 offline tests
+python -m pytest -q                      # 468 offline tests, also run on every push
 ```
 
 ## Daily job (GitHub Actions)
@@ -38,9 +38,9 @@ Every run appends a snapshot under `data/propdash/snapshots/`, and line history 
 
 ## Trading desk (paper)
 
-A desk of agents that research, test and judge rules for the props, on paper only. [`CLAUDE.md`](CLAUDE.md) has its rules and build progress; the agent cards are in `.claude/agents/`. Ideas and every test run are logged in `reports/ideas.md` and `reports/trials.csv`. Rules live in `lab/strategies/`, one plain-Python file each.
+A desk of agents that research, test and judge rules for the props, on paper only. [`CLAUDE.md`](CLAUDE.md) has its rules and build progress; the agent cards are in `.claude/agents/`. [`docs/PROCESS.md`](docs/PROCESS.md) explains every step, from tonight's slate to a graded paper ticket, and `python -m lab.health` says whether every part is running. Ideas and every test run are logged in `reports/ideas.md` and `reports/trials.csv`. Rules live in `lab/strategies/`, one plain-Python file each.
 
-The exam runs forward on games from Dec 26 on. The daily job records both venues' order books for every game 5 to 45 minutes before tip (`python -m lab.books --record`), and `python -m lab.exam` shows each rule's status. It shows counts only until the rule's registered end, then scores it once. `python -m cold_start_usage.crossvenue` lines up the same contract on Kalshi and Polymarket US, priced at a 10-contract fill.
+The exam runs forward on games from Dec 26 on. The desk workflow (`.github/workflows/desk.yml`) records both venues' order books for every game 5 to 45 minutes before tip (`python -m lab.books --record`). It keeps its own clock, so it doesn't depend on GitHub's schedule firing on time. `python -m lab.exam` shows each rule's status. It shows counts only until the rule's registered end, then scores it once. `python -m cold_start_usage.crossvenue` lines up the same contract on Kalshi and Polymarket US, priced at a 10-contract fill.
 
 ## Opening Night plan: cron goes live before Tue 10/20
 

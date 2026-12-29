@@ -2,7 +2,7 @@
 
 Owner: Rohan Repala · Season opener: **Tue Oct 20, 2026**
 
-Start here: read this file, then `README.md` for how to run things. Ask Rohan before doing anything in section 12.
+Start here: read this file, then `README.md` for how to run things, then [`docs/PROCESS.md`](docs/PROCESS.md) for how the daily job and the paper trading desk run, step by step. The desk's own rules are in `CLAUDE.md`. Ask Rohan before doing anything in section 12.
 
 ---
 
@@ -63,7 +63,8 @@ Positions on prediction markets are entered by hand. The tool never connects to 
 | `cold_start_usage/books.json` | Which allowlisted books this API key returns (from `cli books`) |
 | `v0/usage_model.py` | The original single-file model, kept as the reference implementation |
 | `examples/synthetic_*.json` | Made-up `/events` payloads (real matchup and IDs, invented odds) for dry runs |
-| `tests/` | 174 tests, all offline |
+| `desk/`, `lab/`, `risk/`, `reports/` | The paper trading desk: its agents' files, the exam, the risk wall and the paper engine (`CLAUDE.md`, [`docs/PROCESS.md`](docs/PROCESS.md)). What it took from edge-machine is in [`docs/EDGE_MACHINE.md`](docs/EDGE_MACHINE.md). |
+| `tests/` | 468 tests, all offline, run on every push (`.github/workflows/tests.yml`) |
 
 **Regression test** (`tests/test_v0_regression.py`): the package reproduces v0 to within 0.01 on frozen inputs in `tests/fixtures/regression/`, with spacing computed but switched off.
 
@@ -302,7 +303,7 @@ The weekly `report` adds CLV by week (the edge-decay chart).
 
 ## 10. Acceptance criteria
 
-`pytest` passes (174 tests), including:
+`pytest` passes (468 tests), including:
 - allowlist exclusion (storage, consensus, raw cache, stdout)
 - discovered-books request filter
 - v0 regression on MIA and TOR
