@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "sports-game-odds": {
+      "command": "npx",
+      "args": ["-y", "-p", "deno@2.8.3", "-p", "sports-odds-api-mcp@2.1.0", "mcp-server"],
+      "env": {
+        "SPORTS_ODDS_API_KEY_HEADER": "${SPORTS_ODDS_API_KEY}"
+      }
+    }
+  }
+}
