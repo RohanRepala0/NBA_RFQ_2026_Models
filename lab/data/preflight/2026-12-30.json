@@ -1,0 +1,58 @@
+{
+ "checked_utc": "2026-12-30 21:14:49",
+ "et_date": "2026-12-30",
+ "games": [
+  {
+   "game": "NOP @ DET",
+   "tip_utc": "2026-12-31 00:00:00",
+   "kalshi_markets": 136,
+   "polymarket_markets": 157,
+   "polymarket_parse_errors": 0,
+   "on_both": 33
+  },
+  {
+   "game": "WAS @ TOR",
+   "tip_utc": "2026-12-31 00:30:00",
+   "kalshi_markets": 168,
+   "polymarket_markets": 207,
+   "polymarket_parse_errors": 0,
+   "on_both": 41
+  },
+  {
+   "game": "BOS @ CHI",
+   "tip_utc": "2026-12-31 01:00:00",
+   "kalshi_markets": 160,
+   "polymarket_markets": 202,
+   "polymarket_parse_errors": 0,
+   "on_both": 40
+  },
+  {
+   "game": "NYK @ UTA",
+   "tip_utc": "2026-12-31 02:00:00",
+   "kalshi_markets": 164,
+   "polymarket_markets": 218,
+   "polymarket_parse_errors": 0,
+   "on_both": 45
+  },
+  {
+   "game": "PHI @ PHX",
+   "tip_utc": "2026-12-31 02:00:00",
+   "kalshi_markets": 145,
+   "polymarket_markets": 223,
+   "polymarket_parse_errors": 35,
+   "on_both": 38
+  },
+  {
+   "game": "HOU @ GSW",
+   "tip_utc": "2026-12-31 03:00:00",
+   "kalshi_markets": 146,
+   "polymarket_markets": 178,
+   "polymarket_parse_errors": 0,
+   "on_both": 39
+  }
+ ],
+ "problems": [],
+ "warnings": [
+  "Polymarket US: 35 of 223 props for PHI @ PHX don't parse, e.g. status MARKET_STATUS_CLOSED"
+ ]
+}
