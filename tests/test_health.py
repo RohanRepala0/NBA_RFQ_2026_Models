@@ -57,7 +57,7 @@ def test_a_night_with_listed_games_the_exam_missed_is_stale(tmp_path):
                     "problems": [], "warnings": []}, pf)
     lines = by_part(health.night_lines(NOW, reads, pf))
     assert lines["night 2026-12-27"] == {"part": "night 2026-12-27", "status": "stale",
-                                         "says": "2 listed, 1 game recorded, 1 with a read 5 to 20 minutes before tip; missing: MIA @ NYK"}
+                                         "says": "2 listed, 1 game recorded, 1 with a read 5 to 16 minutes before tip; missing: MIA @ NYK"}
     assert lines["night 2026-12-28"]["status"] == "unknown"           # nothing recorded and no preflight: can't tell
 
 

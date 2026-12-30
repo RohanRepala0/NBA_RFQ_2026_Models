@@ -21,6 +21,10 @@ Gates, every one of which must pass:
      10 or more separate nights; the t-stat still clears the luck bar when each night's tickets
      are allowed to move together (one night's players share a slate, a scratch, a rule's bad
      read); and the exam is still up without its single best night
+ 11. every ticket's prices were there at one moment: no leg rests on a Polymarket US price
+     cheaper than the read's matched snapshot (lab.books.out_of_sync), the gap that makes a pair
+     across the venues look better than it was. Reads from before the snapshot was kept can't
+     be checked, and the re-run counts them.
 
 Verdicts go to reports/verdicts.csv, one row per trial, added and never edited. An exam
 registration gets REGISTERED: it's a promise to take the exam, not a result. winners.csv is
@@ -127,7 +131,8 @@ def regrade(rule: str) -> dict:
     """The exam again from the raw reads, with arithmetic that doesn't use lab.exam's grader."""
     mod = importlib.import_module(exam.RULES[rule]["module"])
     values = exam._cached_settlements()
-    out = {"trades": 0, "staked": 0.0, "pnl": 0.0, "unsettled": 0, "cost_errors": [], "after_tip": []}
+    out = {"trades": 0, "staked": 0.0, "pnl": 0.0, "unsettled": 0, "cost_errors": [], "after_tip": [],
+           "out_of_sync": [], "no_snapshot": 0}
     each = []
     for path in books.one_per_game(books.reads(start=exam.exam_start(rule))):
         doc = books.load(path)
@@ -139,6 +144,11 @@ def regrade(rule: str) -> dict:
                     fees.all_in_cost(t["no_venue"], t["no_price"], contracts=n, rate=_rate(doc, t["no_venue"], t["no_ticker"])))
             if not legs > t["yes_price"] + t["no_price"] or abs(legs - t["cost_per_pair"]) > 1e-4:
                 out["cost_errors"].append(f"{path.name} {t['player']} {t['stat']}")
+            sync = [books.out_of_sync(doc, *leg) for leg in books.ticket_legs(t)]
+            if any(x is True for x in sync):
+                out["out_of_sync"].append(f"{path.name} {t['player']} {t['stat']}")
+            elif any(x is None for x in sync):
+                out["no_snapshot"] += 1
             yes = values.get((t["yes_venue"], t["yes_ticker"]))
             no_market_yes = values.get((t["no_venue"], t["no_ticker"]))
             if yes is None or no_market_yes is None:
@@ -176,6 +186,9 @@ def gates(row: dict, bar: float, rerun: dict | None = None) -> list[str]:
             fails.append(f"{len(rerun['cost_errors'])} tickets without their full costs, e.g. {rerun['cost_errors'][0]}")
         if rerun["after_tip"]:
             fails.append(f"{len(rerun['after_tip'])} reads taken at or after tip, e.g. {rerun['after_tip'][0]}")
+        if rerun.get("out_of_sync"):
+            fails.append(f"{len(rerun['out_of_sync'])} tickets rest on a Polymarket US price that wasn't there when "
+                         f"Kalshi's books were read, e.g. {rerun['out_of_sync'][0]}")
         if rerun.get("data_faults"):
             fails.append(f"{len(rerun['data_faults'])} faults in the exam's data since it was scored "
                          f"(python -m lab.audit), e.g. {rerun['data_faults'][0]}")

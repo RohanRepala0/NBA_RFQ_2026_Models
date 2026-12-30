@@ -16,7 +16,7 @@ A session that starts fresh for each run gets a copy of the repo it can read but
 
 Each session keeps its history from night to night, so runs slowly grow longer. If they get slow or costly, start a new session with the repo attached and point the task at it.
 
-The paper engine isn't a night task. It runs with the exam's book recorder in `.github/workflows/desk.yml`, every 10 minutes while a game is near. Once a run starts, the desk keeps its own clock and starts its next run itself until the night's last game ([`PROCESS.md`](PROCESS.md)). `risk/KILL` stops the engine. The night shift doesn't trade, so it goes on.
+The paper engine isn't a night task. It runs with the exam's book recorder in `.github/workflows/desk.yml`, on passes 45, 35, 25, 15 and 7 minutes before each tip. Once a run starts, the desk keeps its own clock and starts its next run itself until the night's last game ([`PROCESS.md`](PROCESS.md)). `risk/KILL` stops the engine. The night shift doesn't trade, so it goes on.
 
 ## Every task, in order
 

@@ -122,7 +122,7 @@ Each page's live state when page 10 was built. Rerun the commands to see it now.
 
 2. **Every try makes the next one harder to pass.** 26 tries are logged, and the luck bar is a t-stat of 3.00 (`python -m lab.skeptic`). That's by design, but a desk that hunts for long enough can still find a rule that passes by luck.
 
-3. **GitHub's schedule is late and unproven.** The workflow's only scheduled run so far started at 05:16 UTC, when the schedule has no slot. The nearest slot before it was 03:55 UTC, 81 minutes earlier. The engine's window is 15 minutes (5 to 20 before tip). A run that late misses it, and the recorder's 40-minute window (5 to 45) too. The exam's first nights were recorded mostly by runs started from a chat session, not by the schedule.
+3. **GitHub's schedule is late and unproven.** The workflow's only scheduled run so far started at 05:16 UTC, when the schedule has no slot. The nearest slot before it was 03:55 UTC, 81 minutes earlier. The engine's window was 15 minutes then (5 to 20 before tip). A run that late misses it, and the recorder's 40-minute window (5 to 45) too. The desk now keeps its own clock and doesn't wait on the schedule ([`PROCESS.md`](PROCESS.md)). The exam's first nights were recorded mostly by runs started from a chat session, not by the schedule.
 
 4. **A failed push loses a run.** The workflow commits reads and tickets, then pushes with 3 tries. If all 3 fail, that run's reads and paper tickets go with the runner. The next run prices the game again from a newer read.
 

@@ -61,7 +61,8 @@ jobs:
           COLD_START_BANKROLL_USD: ${{ vars.COLD_START_BANKROLL_USD || '5000' }}
         run: python -m cold_start_usage.cli daily
 
-      # The desk's books and paper engine run in their own workflow, every 10 minutes: desk.yml.
+      # The desk's books and paper engine run in their own workflow, desk.yml, which this job's
+      # finishing can start.
 
       - name: Save the decision log
         if: always()

@@ -74,7 +74,7 @@ def gather(now: datetime, fetch=None) -> dict:
     """Every fact in the brief, from the project's files and runs. `fetch` reads GitHub's record of
     the workflow runs (lab.health.fetch_runs by default)."""
     from desk import engine
-    from lab import audit, books, exam, health, leads, skeptic, trials
+    from lab import audit, books, closing, exam, health, leads, skeptic, trials
     since = now - timedelta(hours=24)
     desk_lines: list[str] = []
     engine.status(engine.Paths(), lambda: now, desk_lines.append)
@@ -108,7 +108,13 @@ def gather(now: datetime, fetch=None) -> dict:
         "commits": git,
         "faults": faults, "edited": edited,
         "health": health.check(now, fetch or health.fetch_runs),
+        "closing": {"night": str(_night(now)), "lines": closing.describe(str(_night(now)), closing.market_moves(_night(now)))},
     }
+
+
+def _night(now: datetime):
+    from cold_start_usage.schedule import et_date
+    return et_date(now) - timedelta(days=1)
 
 
 def _newest_heading(path: Path) -> str | None:
@@ -158,7 +164,8 @@ def render(f: dict, decision: str = "", why: str = "") -> str:
             continue
         out.append(f"- {e['rule']}: registered as {e['registered']}, file {'matches' if e['file_matches_registration'] else 'DOES NOT match'} "
                    f"its registration. {e['games_recorded']} games recorded since {e['exam_from']}, {e['tickets_so_far']} tickets so far; "
-                   f"ends at {e['ends']}. {'Scored.' if e['scored'] else 'Not scored yet.'} {e['data_faults']} data faults.")
+                   f"ends at {e['ends']}. {'Scored.' if e['scored'] else 'Not scored yet.'} {e['data_faults']} data faults."
+                   + (f" {e['out_of_sync']} tickets rest on a Polymarket US price that moved during the read." if e.get("out_of_sync") else ""))
     out += [""]
     out += ["## In the last 24 hours", ""]
     out.append(f"- Trials logged: {len(f['trials'])}" + (": " + "; ".join(f"{t['trial_id']} {t['rule']} ({t['stage']}, {t['result']})" for t in f["trials"]) if f["trials"] else ""))
@@ -168,6 +175,9 @@ def render(f: dict, decision: str = "", why: str = "") -> str:
     lr = f["last_lead_run"]
     out.append(f"- Reddit leads added: {f['leads_added']}, {f['leads_open']} open" +
                (f". Last run ended {lr['ended_utc']} UTC, {'finished' if lr['finished'] else 'not finished: ' + '; '.join(lr['gaps'] or [])}" if lr else ""))
+    c = f.get("closing") or {}
+    if c.get("lines"):
+        out.append(f"- Prices from the 15-minute read to the last read before tip, {c['night']}: " + "; ".join(c["lines"]))
     out.append(f"- Commits: {len(f['commits'])}")
     out += [f"  - {c}" for c in f["commits"]]
     return "\n".join(out) + "\n"

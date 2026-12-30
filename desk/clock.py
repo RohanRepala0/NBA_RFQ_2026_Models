@@ -3,58 +3,109 @@
 GitHub starts scheduled runs late or not at all. The daily job gets about 3 or 4 of its 19 slots a
 day, some of them two hours late, and the desk workflow got 1 of its first ~130. A schedule can't
 hit a 15-minute pricing window. So the desk keeps its own time (the same fix edge-machine uses,
-there with an always-on server): once any run starts, it makes a pass every STEP_MIN minutes
-while a game is inside the recorder's window (5 to 45 minutes before tip), sleeps between
-windows, and before it ends starts the next run itself, until the night's last window has closed.
+there with an always-on server): once any run starts, it makes a pass at set times before each
+tip, sleeps between them, and before it ends starts the next run itself, until the night's last
+pass is done.
+
+The passes for each tip:
+  15 minutes before    the price pass (Rohan: price once, 15 minutes before tip). The engine
+                       prices on it, and the exam takes the read closest to it.
+  45, 35, 25, 7        the exam's other reads of the game, for the depth of the record and the
+                       closing move (lab/closing.py). One within MERGE_MIN of another pass is
+                       dropped, because each pass reads every game that's due.
+A pass missed by up to LATE_MIN is run late rather than skipped.
+
+Handoffs never land just before a pass. A run ends at its time (desk/loop.sh's 50 minutes) only
+if the next pass is at least STARTUP_MIN after the handoff, the time a new run takes to start;
+otherwise it takes that pass itself, going up to GRACE_MIN past its time.
 
 A run starts from the schedule, from the daily job finishing, or by hand. Whatever starts it,
-the night stays covered from then on, as long as the next window opens within HORIZON_H hours.
+the night stays covered from then on, as long as the next pass is within HORIZON_H hours.
 Kalshi lists the next day's games too, so the horizon is what stops the chain after the night's
 last game instead of running on until tomorrow's.
 
 python -m desk.clock --wait [--last EPOCH] [--until EPOCH]
-    seconds to sleep before the next pass, or "done" when there is none before --until
-python -m desk.clock --chain
+    seconds to sleep before the next pass, or "done" when this run shouldn't take one
+python -m desk.clock --chain [--last EPOCH]
     exit 0 if the night needs another run, 1 if not
+Without --last, the last pass is the newest read saved in lab/data/exam/books/.
 
 Public GETs only (Kalshi's listing, the same one the recorder reads). No order code.
 """
 from __future__ import annotations
 
 import argparse
+import math
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from lab import books
 
-STEP_MIN = 10                 # minutes between passes
-HORIZON_H = 9                 # a run starts the next one only if a window opens within this: from
-                              # the first slot at 15:05 UTC it reaches a 7 pm ET tip's window
+PRICE_AT_MIN = 15                 # the price pass
+RECORD_AT_MIN = (45, 35, 25, 7)   # the exam's other reads, inside the recorder's 5 to 45
+MERGE_MIN = 3                     # a record pass this close to another pass is dropped
+DONE_S = 60                       # a pass this soon after the last one counts as done
+LATE_MIN = 5                      # a pass missed by up to this much is run late
+STARTUP_MIN = 3                   # a new run is up within this; a pass due sooner is this run's
+GRACE_MIN = 15                    # how far past its time a run goes to take such a pass
+HORIZON_H = 9                 # a run starts the next one only if a pass is due within this: from
+                              # the first slot at 15:05 UTC it reaches a 7 pm ET tip's passes
 GAME_HOURS_UTC = (15, 4)      # if the listing can't be read: keep going from 15:00 to 04:00 UTC
+STEP_MIN = 10                 # the pass interval when the listing can't be read
 
 
-def windows(tips: list[datetime], window=books.WINDOW_MIN) -> list[tuple[datetime, datetime]]:
-    """Each game's recorder window, (tip - 45 min, tip - 5 min), soonest first. The engine's
-    pricing window (5 to 20 minutes) sits inside it."""
-    lo, hi = window
-    return sorted((t - timedelta(minutes=hi), t - timedelta(minutes=lo)) for t in tips)
+def targets(tips: list[datetime]) -> list[datetime]:
+    """Every pass time for these tips, soonest first: each tip's price pass, and its record
+    passes that aren't within MERGE_MIN of a pass already kept."""
+    kept = sorted({t - timedelta(minutes=PRICE_AT_MIN) for t in tips})
+    for r in sorted({t - timedelta(minutes=m) for t in tips for m in RECORD_AT_MIN}):
+        if all(abs(r - k) >= timedelta(minutes=MERGE_MIN) for k in kept):
+            kept.append(r)
+    return sorted(kept)
 
 
 def next_pass(now: datetime, tips: list[datetime], last: datetime | None = None) -> datetime | None:
-    """The earliest time from now, at least STEP_MIN after the last pass, that is inside a game's
-    window. None if every window has closed."""
-    earliest = now if last is None else max(now, last + timedelta(minutes=STEP_MIN))
-    for start, end in windows(tips):
-        if end < earliest:
+    """When the next pass should start: its target time, or now if it's up to LATE_MIN late.
+    A target at or within DONE_S after the last pass counts as done. None if none is left."""
+    floor = now - timedelta(minutes=LATE_MIN)
+    for t in targets(tips):
+        if t < floor or (last is not None and t <= last + timedelta(seconds=DONE_S)):
             continue
-        return max(start, earliest)
+        return max(t, now)
     return None
 
 
-def needs_run(now: datetime, tips: list[datetime]) -> bool:
-    """Another run is needed if a window is open or opens within HORIZON_H hours."""
-    nxt = next_pass(now, tips)
+def wait_for(now: datetime, tips: list[datetime], last: datetime | None, until: datetime | None) -> datetime | None:
+    """The next pass this run takes, or None if it should hand off to the next run."""
+    q = next_pass(now, tips, last)
+    if q is None or until is None or q <= until:
+        return q
+    handoff = max(now, until)
+    if q - handoff < timedelta(minutes=STARTUP_MIN) and q <= until + timedelta(minutes=GRACE_MIN):
+        return q
+    return None
+
+
+def needs_run(now: datetime, tips: list[datetime], last: datetime | None = None) -> bool:
+    """Another run is needed if a pass is due now or within HORIZON_H hours."""
+    nxt = next_pass(now, tips, last)
     return nxt is not None and nxt <= now + timedelta(hours=HORIZON_H)
+
+
+def latest_read(root=None, today: date | None = None) -> datetime | None:
+    """When the pass of the newest saved exam read began (this ET night or the one before), else
+    None. Reads from before pass_utc was kept give their own stamp."""
+    from cold_start_usage.schedule import et_date
+    today = today or et_date(datetime.now(timezone.utc).replace(tzinfo=None))
+    newest = None
+    for p in books.reads(root, today - timedelta(days=1)):
+        try:
+            doc = books.load(p)
+            t = datetime.strptime(doc.get("pass_utc") or doc["read_utc"], "%Y-%m-%d %H:%M:%S")
+        except Exception:
+            continue
+        newest = t if newest is None or t > newest else newest
+    return newest
 
 
 def in_game_hours(now: datetime) -> bool:
@@ -85,7 +136,7 @@ def _utc(epoch: str | None) -> datetime | None:
     return None if epoch in (None, "") else datetime.fromtimestamp(int(float(epoch)), timezone.utc).replace(tzinfo=None)
 
 
-def main(argv=None, now: datetime | None = None, tips=None, out=print) -> int:
+def main(argv=None, now: datetime | None = None, tips=None, out=print, latest=latest_read) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--wait", action="store_true")
     ap.add_argument("--chain", action="store_true")
@@ -99,16 +150,15 @@ def main(argv=None, now: datetime | None = None, tips=None, out=print) -> int:
         print(f"PROBLEM: couldn't read Kalshi's listing: {exc}", file=sys.stderr)
         if a.chain:
             return 0 if in_game_hours(now) else 1
-        out("done" if not in_game_hours(now) else STEP_MIN * 60)
+        until = _utc(a.until)
+        late = until is not None and now + timedelta(minutes=STEP_MIN) > until
+        out("done" if late or not in_game_hours(now) else STEP_MIN * 60)
         return 0
+    last = _utc(a.last) if a.last not in (None, "") else latest()
     if a.chain:
-        return 0 if needs_run(now, tips) else 1
-    nxt = next_pass(now, tips, _utc(a.last))
-    until = _utc(a.until)
-    if nxt is None or (until is not None and nxt > until):
-        out("done")
-    else:
-        out(int((nxt - now).total_seconds()))
+        return 0 if needs_run(now, tips, last) else 1
+    nxt = wait_for(now, tips, last, _utc(a.until))
+    out("done" if nxt is None else math.ceil((nxt - now).total_seconds()))
     return 0
 
 

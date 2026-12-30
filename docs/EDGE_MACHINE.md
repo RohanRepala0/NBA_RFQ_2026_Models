@@ -18,15 +18,24 @@ Our desk already had the first habit: the exam on unseen games, the Skeptic's ga
 
 | edge-machine | Ours | File |
 |---|---|---|
-| An always-on server keeps time; a watchdog restarts stale jobs | The desk keeps its own clock. Once any run starts, it makes a pass every 10 minutes while a game is near, saves after every pass, and starts the next run itself until the night's last window closes. The schedule and the daily job finishing are only ways to start it. | `desk/clock.py`, `desk/loop.sh`, `.github/workflows/desk.yml` |
+| An always-on server keeps time; a watchdog restarts stale jobs | The desk keeps its own clock. Once any run starts, it makes a pass 45, 35, 25, 15 and 7 minutes before each tip, prices on the one at 15, saves after every pass, and starts the next run itself, never just before a pass, until the night's last pass. The schedule and the daily job finishing are only ways to start it. | `desk/clock.py`, `desk/loop.sh`, `.github/workflows/desk.yml` |
 | Lane preflight: a series that's gone fails the run, one with no markets is a warning, markets our fetch drops fail | Once a day, both venues still list tonight's props and our code parses them. Unreadable or unparseable fails; not posted yet is a warning. | `lab/preflight.py` |
 | Control center: each area healthy, stale, waiting or attention | Each part is ok, stale, a problem or "can't tell": the daily job, the desk, the tests, today's preflight, and each of the last 7 nights (games listed against games recorded). It goes in the brief's Problems section. | `lab/health.py`, `lab/brief.py` |
 | The false-discovery check: enough bets and outcomes, up in both halves, still up without the best outcome, a score clustered by outcome | The Skeptic's tenth gate, the evidence test. Tickets on 10 or more nights, a t-stat that still clears the luck bar when each night's tickets move together, and still up without the best night. It's computed in the Skeptic's own re-grade from the raw reads. | `lab/skeptic.py` |
 | The promotion gate test, run on every pull request | `winners.csv` must hold exactly the Skeptic's ACCEPTED exams, and each winner's file must still match the SHA-256 it registered and passed with. The tests workflow runs every test on every push. | `tests/test_gate.py`, `.github/workflows/tests.yml` |
 | A blind control on every board: a seeded random pick from the same game at nearly the same price | A rule that buys one side registers a blind control with its exam and must beat it by 2c a contract after costs. A pair that covers every outcome, like R1, is still judged against zero. | `reports/playbook.md`, the Quant and Skeptic cards |
+| Closing prices, to check each buy against | The closing move, from our own reads: how each price moved between the 15-minute read and the last read before tip, for the market (in the brief) and for a rule's tickets (in its exam score) | `lab/closing.py` |
 | Its research write-ups | Five lessons for the Research agent, in words only | `reports/playbook.md` |
 
 The evidence test is stricter than the gates were. It applies to every exam not yet scored, R1's included, and it can only reject more. It's logged in `reports/decisions.md`.
+
+## Our own timing, fixed after the first chained night
+
+The first night the desk kept its own clock showed three problems in how it read prices. None needed anything from edge-machine:
+
+- **Half the games were priced off 15 minutes.** A run handoff restarted the 10-minute rhythm, so three games were read for pricing at 17.8 minutes instead of about 15. The clock now aims a pass at exactly 15 minutes before each tip, and never hands off just before a pass.
+- **One stamp covered a whole pass.** Every game was stamped when the pass began, though the last one was read up to about 50 seconds later. Each game is now stamped when its own read starts, and each venue's part is timed to the millisecond.
+- **The venues weren't read together.** Kalshi's books came first, then about 200 Polymarket US books one at a time, so a pair across the venues mixed prices about 10 seconds apart. Polymarket US's limit of 20 requests a second rules out reading faster. Instead, its game listing, which has every market's best prices in one call, is read straight after Kalshi's books, so the two venues' prices are a second or two apart. A pair that rests on a price that wasn't there at that moment is rejected (the Skeptic's gate 11).
 
 ## Already ours before this
 
@@ -53,7 +62,8 @@ So the change is in measurement. A one-sided rule is now judged against a blind 
 |---|---|---|
 | An always-on server as the clock | Costs money | Rohan |
 | An outside cron service that starts runs with a GitHub token | Needs an account and a stored token | Rohan |
-| Fills confirmed against Kalshi trade prints | Kalshi's public trades feed is a new data source. Our fills buy only what the book shows at our size, at the ask, with the fee. | Rohan |
+| Fills confirmed against Kalshi trade prints | Kalshi's public trades feed is a new data source. Our fills buy only what the book shows at our size, at the ask, with the fee, and the engine reads the book again just before a ticket. | Rohan |
+| Live price streams | Kalshi's needs an API key on an account | Rohan |
 | A public results page | Publishing is his call | Rohan |
 | Live stakes | Hard rule 1: the desk never places an order | Never |
 | Other sports, markets and tipster feeds | Outside Rohan's answers in `CLAUDE.md` | Rohan |

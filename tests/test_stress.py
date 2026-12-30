@@ -352,7 +352,8 @@ def scheduled_runs(workflow: Path, day: date) -> list[datetime]:
 @pytest.mark.parametrize("slate", [date(2027, 1, 15), date(2027, 3, 20)])     # Eastern Standard, then Daylight
 def test_6_the_desk_workflow_runs_inside_every_tips_pricing_window_before_and_after_the_clock_change(slate):
     """Tips run from noon to 10:30 pm ET. The schedule is in UTC, so noon is 17:00 UTC in January
-    and 16:00 UTC after Mar 14. Every tip needs a run 5 to 20 minutes before it for the engine."""
+    and 16:00 UTC after Mar 14. Any slot can start the night's chain; every tip has one 5 to 16 minutes before it, the engine's
+    pricing window."""
     workflow = config.REPO_DIR / ".github" / "workflows" / "desk.yml"
     runs = scheduled_runs(workflow, slate) + scheduled_runs(workflow, slate + timedelta(days=1))
     missed = []

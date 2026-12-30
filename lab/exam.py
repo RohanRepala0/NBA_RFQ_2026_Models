@@ -67,8 +67,10 @@ def run(rule: str, paths: list[Path]) -> pd.DataFrame:
     for p in books.one_per_game(paths):
         doc = books.load(p)
         for t in mod.tickets(doc):
+            sync = [books.out_of_sync(doc, *leg) for leg in books.ticket_legs(t)]
             rows.append({**t, "et_date": doc["et_date"], "game": doc["game"], "read_utc": doc["read_utc"],
-                         "minutes_before_tip": doc["minutes_before_tip"], "read_file": p.name})
+                         "minutes_before_tip": doc["minutes_before_tip"], "read_file": p.name,
+                         "out_of_sync": True if True in sync else (None if None in sync else False)})
     return pd.DataFrame(rows)
 
 
@@ -163,6 +165,8 @@ def status(rule: str, now: datetime) -> dict:
             "file_matches_registration": bool(reg) and reg["code_sha256"] == trials.sha256(path),
             "exam_from": str(exam_start(rule)), "games_recorded": len(games), "tickets_so_far": len(found),
             "ends": f"{spec['end_tickets']} tickets or {spec['end_date']}", "ended": ended,
+            "out_of_sync": int((found.out_of_sync == True).sum()) if len(found) else 0,   # noqa: E712
+            "no_snapshot": int(found.out_of_sync.isna().sum()) if len(found) else 0,
             "scored": already_scored(rule), "data_faults": len(_audit().read_faults(books.reads(start=exam_start(rule)))[1])}
 
 
@@ -203,8 +207,22 @@ def score(rule: str, now: datetime) -> dict:
         "halves": f"{_pct(st['halves'][0])} / {_pct(st['halves'][1])}",
         "result": "scored; verdict is the Skeptic's", "code": str(module_path(rule).relative_to(config.REPO_DIR)),
         "code_sha256": trials.sha256(module_path(rule)),
-        "notes": f"{len(found) - len(graded)} tickets not yet settled were left out" if len(found) > len(graded) else ""})
+        "notes": score_notes(found, graded, books.reads(start=exam_start(rule)))})
     return row
+
+
+def score_notes(found: pd.DataFrame, graded: pd.DataFrame, paths: list[Path]) -> str:
+    """Unsettled tickets left out, tickets on out-of-sync prices, and the closing move (lab.closing)."""
+    from . import closing
+    notes = []
+    if len(found) > len(graded):
+        notes.append(f"{len(found) - len(graded)} tickets not yet settled were left out")
+    if len(found) and (found.out_of_sync == True).any():   # noqa: E712
+        notes.append(f"{int((found.out_of_sync == True).sum())} tickets on a Polymarket US price that moved during the read")  # noqa: E712
+    moves = closing.ticket_moves(found.to_dict("records"), paths) if len(found) else []
+    if moves:
+        notes.append(f"closing move {sum(moves) / len(moves):+.2f}c a contract over {len(moves)} tickets with a later read")
+    return "; ".join(notes)
 
 
 def main() -> int:

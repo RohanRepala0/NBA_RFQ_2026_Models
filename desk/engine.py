@@ -12,8 +12,9 @@ Each pass:
      has a result: P&L is the contracts times what the legs pay, minus the cost.
   2. Price. Nothing is read if risk/KILL exists or no rule is in reports/winners.csv, and a rule
      is traded only while its file has the SHA-256 it passed with. Each game is priced once, on
-     the first pass 5 to 20 minutes before tip (Rohan: 15 minutes before tip). Both venues'
-     books are read, the read is saved to desk/data/reads/, and every winning rule runs on it.
+     the first pass 5 to 16 minutes before tip: desk/clock.py times one at 15 (Rohan: 15 minutes
+     before tip). Both venues' books are read, the read is saved to desk/data/reads/, and every
+     winning rule runs on it.
   3. Each of a rule's tickets: its legs are priced from that read. A leg that names no venue
      takes whichever ask is cheaper after its venue's fee. Just before the wall, the legs'
      books are read again. The ticket is cut to the room the wall allows and to what those
@@ -60,7 +61,8 @@ SETTLED = config.REPO_DIR / "reports" / "desk_settled.csv"
 REFUSED = config.REPO_DIR / "reports" / "desk_refused.csv"
 READS = Path(__file__).resolve().parent / "data" / "reads"
 LOCK = Path(__file__).resolve().parent / ".lock"
-PRICE_WINDOW_MIN = (5, 20)      # inside the wall's 5 to 45: priced once, near 15 minutes before tip
+PRICE_WINDOW_MIN = (5, 16)      # inside the wall's 5 to 45: priced once, on desk/clock.py's pass 15 minutes
+                                # before tip, or the next pass if that one was missed
 SETTLE_AFTER = timedelta(hours=2)
 FMT = "%Y-%m-%d %H:%M:%S"
 

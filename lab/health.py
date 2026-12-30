@@ -8,7 +8,7 @@ complained, the way the brief once said "Problems: None" while the daily job fai
   the tests        the last finished run of the tests workflow passed
   the preflight    tonight's problems and warnings (lab.preflight)
   each night       games Kalshi listed (from that night's preflight) against games the exam
-                   recorded, and games with a read in the engine's 5-to-20-minute window
+                   recorded, and games with a read in the engine's pricing window
 
 The workflow runs come from GitHub's record of this repo's runs, the one read here that isn't a
 project file. If it can't be read, the line says so.
@@ -31,7 +31,6 @@ WORKFLOWS = {"daily job": "nba-daily.yml", "desk": "desk.yml", "tests": "tests.y
 DAILY_H = 30
 DESK_H = 30
 NIGHTS = 7
-ENGINE_MIN = (5, 20)
 
 
 def fetch_runs(workflow: str, success: bool) -> list[dict]:
@@ -103,6 +102,11 @@ def preflight_line(now: datetime, root: Path | None = None) -> dict:
             f"{sum(g['on_both'] > 0 for g in doc['games'])} with players on both venues{warn}"}
 
 
+def engine_window() -> tuple[int, int]:
+    from desk import engine
+    return engine.PRICE_WINDOW_MIN
+
+
 def night_lines(now: datetime, reads_root: Path | None = None, preflight_root: Path | None = None) -> list[dict]:
     """One line per recent ET night: what was listed against what the exam recorded."""
     today = et_date(now)
@@ -117,9 +121,10 @@ def night_lines(now: datetime, reads_root: Path | None = None, preflight_root: P
     for i in range(NIGHTS, 0, -1):
         d = today - timedelta(days=i)
         games = recorded.get(d, {})
-        priced = sum(any(ENGINE_MIN[0] <= m <= ENGINE_MIN[1] for m in mins) for mins in games.values())
+        lo, hi = engine_window()
+        priced = sum(any(lo <= m <= hi for m in mins) for mins in games.values())
         listed = preflight.load(d, preflight_root)
-        got = f"{len(games)} game{'' if len(games) == 1 else 's'} recorded, {priced} with a read 5 to 20 minutes before tip"
+        got = f"{len(games)} game{'' if len(games) == 1 else 's'} recorded, {priced} with a read {lo} to {hi} minutes before tip"
         if listed is None:
             status = "unknown" if not games or priced < len(games) else "ok"
             out.append({"part": f"night {d}", "status": status,
