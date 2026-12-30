@@ -17,6 +17,12 @@ export COLD_START_BANKROLL_USD=1000     # optional: turns on suggested contract 
 python -m pytest -q                      # 181 offline tests
 ```
 
+### SportsGameOdds MCP server (interactive research)
+
+`.mcp.json` registers SportsGameOdds' official MCP server (`sports-odds-api-mcp` 2.1.0) for Claude Code sessions on this repository. It reads the key from `SPORTS_ODDS_API_KEY`, so no key is ever written to the file. It exposes two tools: `search_docs`, and `execute`, which runs TypeScript against the SDK in a local Deno sandbox whose network access is limited to the API host. Deno 2.8.3 is pinned because 2.9 refuses the sandbox's local socket.
+
+It bypasses this repo's budget guard and book allowlist. Every `/events` call bills objects against the plan (2,500 a month on Amateur), and its consensus fields come from every book SportsGameOdds carries. Use it for ad hoc lookups only, and keep the logged pipeline on `sgo_client.py`. `client.account.getUsage()` is free and shows what's left.
+
 ## Daily job (GitHub Actions)
 
 `python -m cold_start_usage.cli daily` runs the whole pipeline unattended. Each run grades past days, takes the slate and each game's pre-tip checkpoints, builds rotations from recent box scores, logs paper tickets and sends alerts, and does only what's due. The workflow in `.github/workflows/nba-daily.yml` runs it on a schedule and commits `bets/`. The season record is [`bets/SEASON.md`](bets/SEASON.md). For setup (secrets, first run), schedule and costs, see [`docs/DAILY_JOB.md`](docs/DAILY_JOB.md).

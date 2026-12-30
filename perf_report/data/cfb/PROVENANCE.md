@@ -31,3 +31,20 @@ What each week is:
   walk-forward record (model fit on 2021-2025 only; SP+ and BCF projections are each week's pre-game archive).
 - Week 12: posted live (`status = posted`) before every listed kickoff. The first is Wed Nov 18, 7:00 PM ET.
   These files are not committed or pushed yet, so nothing outside this session shows when they were posted.
+
+## Dec 29, 2026 refresh
+
+Rebuilt the CFB database again from the same public sources, on the CFB repo's default branch at `1e1374e`
+(BCF Toys rate-limited the first pull with HTTP 429; each season was retried until it loaded). Then:
+
+```bash
+cd $CFB_REPO && uv run python $NBA_REPO/perf_report/scripts/cfb_export.py     # 2022-2025: 337 signals, 2026: 85 (both reproduce the repo)
+CFB_REPO=... python perf_report/scripts/cfb_update_2026.py                     # -> update_2026.json, live_graded_2026.csv
+```
+
+- `games_2022_2026.csv` is now the Dec 29 export (2026 regular season complete, weeks 1-15).
+- `update_2026.json`: the 2026 walk-forward headline rule over weeks 1-15 (85 signals, 46-39, +2.82u, CLV +0.89),
+  matching the CFB repo's own season table, and the 19 signals posted before kickoff (weeks 7, 8, 12): 13-6, +5.82u.
+  Week 12's live picks are the Nov 17 post on the CFB repo's `claude/weeks-09-12-2026` branch; the default branch
+  later rewrote week 12 as backtest.
+- `metrics.json`, `MODEL_PORTFOLIO.md` and the charts are still the Nov 18 snapshot (2026 weeks 1-11).
