@@ -130,3 +130,38 @@ Courses read: `lab-house-rules`, `hindsight-labels`, `reddit-sports-research`. T
 
 - **Polymarket US fee:** every read since Dec 25 carries 0.11. The playbook's cost lines and `docs/VENUES.md` say 0.0695. Changing the playbook needs Rohan's OK. Worth a check: whether the daily job's `decision.py` charges the per-market rate or `config.VENUE_FEES`. That wasn't checked tonight (UNVERIFIED).
 - **Dec 27:** R1's exam has 1 usable read (OKC @ HOU, 18.9 minutes) of about 12 games. The gap comes from the recorder not running, not from R1. Dec 28 and 29 look complete.
+
+## 2026-12-31
+
+Courses read: `lab-house-rules`, `hindsight-labels`, `reddit-sports-research`. This entry describes books before tip and sends no rule. It uses no outcome and no player label.
+
+**Data read:**
+
+- Live books, `python -m cold_start_usage.crossvenue`, three runs. The first (06:34:55 to 06:35:20 UTC) saved `reports/crossvenue_2026-12-31_0634.csv` but its summary header was cut off in the session's output. The second (06:35 UTC) was started by mistake and wrote `reports/crossvenue_2026-12-31_0635.csv`. The third, read at 2026-12-31 06:36:40 UTC (books 06:37:00), wrote `reports/crossvenue_2026-12-31_0636.csv` and is the one quoted here. All three are public GETs and the files are git-ignored. The board had two games, MIL @ ATL and SAS @ CHA, many hours before tip, not at the rule's time. Kalshi listed 258 markets (257 two-sided) with a median top spread of 2c. Polymarket US listed 338 (334) at 4c. 255 lines were on both. At 10 contracts, 0 of 1,447 cross-venue pairs cost under $1 (the cheapest was $1.013, Tobias Harris assists 6+), and 0 ladder pairs on either venue did. 4 of 1,014 checks had an all-in ask at or below the other venue's midpoint, 0 by 2c. The first two files agree: 0 pairs under $1, cheapest $1.013, best gap 1.9c. VERIFIED (the run's printout and the CSVs).
+- The exam's recorded books, `lab/data/exam/books/` (133 reads, 30 games, Dec 25 to 30). `python -m lab.audit`: 0 faults, 0 settlements (they are fetched when an exam is graded, `lab/exam.py` `fetch_settlements`). SHA-256 of the 133 files' SHA-256 digests in path order: `d536d9240ab2dac3a607db20cf6e50ec3f79fc26a1da7367c084a5b31e96b38a`. Computed at 2026-12-31 06:37 UTC with a scratch script that isn't committed. It uses R1's own `fill_price` and `_leg_cost` (`fees.all_in_cost` at each market's recorded fee rate). VERIFIED.
+  - For each game it took the read nearest 15 minutes before tip, and 27 of the 30 fall within 12 to 20 minutes. Across those 30 reads, 23,813 pairs were checked. 0 cost $0.99 or less (R1's limit), 0 cost $1.00 or less, and 1 cost $1.01 or less (the same GSW @ PHX pair from Dec 28, $1.010). The median per-game cheapest pair cost $1.0175.
+  - The Dec 30 slate: 6 games recorded (BOS @ CHI, HOU @ GSW, NOP @ DET, NYK @ UTA, PHI @ PHX and WAS @ TOR), each with a read 14.6 to 14.9 minutes before tip. Their cheapest pairs cost $1.014 to $1.023. Whether 6 was the whole slate wasn't checked (UNVERIFIED).
+- Paper record, `bets/SEASON.md`: 79 tickets, -25.5%, closing line value -0.5c, unchanged since Oct 31. `python -m desk.engine --status`: 0 tickets, no rules traded, bankroll $5,000.00. VERIFIED.
+- Injury news: a web search at about 06:37 UTC found no report dated 2026-12-31, only the undated [NBA.com 2026-27 injury page](https://www.nba.com/players/injury-report) and stale ESPN rows. No rule uses it. PARTIAL.
+- Papers: a search at about 06:37 UTC returned a UC thesis on Polymarket NBA markets ([eScholarship](https://escholarship.org/uc/item/67x6v3qd)). The search summary says single-market mispricings there resolve in a median of about 3.6 seconds and that props carry most NBA volume. Neither the PDF (compressed) nor the record page could be read, so the figures are UNVERIFIED and no rule uses them. If true, they agree with R1's empty record: gaps close far faster than a read every 10 minutes can see.
+- Court AI: its tools weren't used by this agent. BLOCKED.
+- Reddit: web search with reddit.com as the allowed domain was refused a fourth night. Logged as unfinished run R0004 in `reports/leads.jsonl`, with 0 threads and 0 leads. Not retried. BLOCKED.
+
+**Rules tonight: none.** No candidate beats its costs and the luck bar without repeating a tried idea.
+
+### Dropped tonight
+
+- **Directional gap on tonight's live board:** 0 of 1,014 checks were 2c or more under the other venue's midpoint. That's T025.
+- **R1 at a looser limit, or with smaller fills:** this would change a registered rule while its exam runs (CLAUDE.md hard rule 3, lab-house-rules rule 5). Across 30 games no pair at 10 contracts came in at $1.00 or less.
+- **Buying the cheaper side of the two venues' 10-contract spread:** both venues' YES-plus-NO asks sit above $1 on every line, so taking either venue's ask has a known cost of half that round trip plus the fee and no direction. It's the price level any blind pick pays, not an edge.
+- **Reddit role-change leads:** Reddit couldn't be read (R0004).
+
+### Held for Rohan
+
+- Nothing new outside his answers.
+
+### For the Quant and the brief (not rules)
+
+- **R1's pace:** 0 tickets in 30 recorded games (27 read within 12 to 20 minutes of tip). Its exam needs 100 tickets by 2027-03-31. At tonight's pace it ends at the date with too few, and lab-house-rules rule 6 makes that verdict TOO FEW. It can't be loosened. VERIFIED for the count. The forecast is an inference.
+- **Reddit has been refused four nights in a row** (R0001 to R0004). The card's only allowed route is web search and fetch. Unless Rohan wants a different public source for availability and role news, which would be a new data source and needs his OK, this step will keep logging empty runs.
+- **The Polymarket US fee (0.11 in every recorded read, against 0.0695 in the playbook)** from the Dec 30 entry is still open. All 6,265 Polymarket US market rows in the Dec 30 reads carry `fee_rate` 0.11, while the live printout's "fee at 50c" line still shows 1.7c (0.0695). VERIFIED (those reads and tonight's printout).
