@@ -1,0 +1,78 @@
+{
+ "checked_utc": "2026-12-31 21:20:00",
+ "et_date": "2026-12-31",
+ "games": [
+  {
+   "game": "LAC @ CLE",
+   "tip_utc": "2026-12-31 20:00:00",
+   "kalshi_markets": 138,
+   "polymarket_markets": 204,
+   "polymarket_parse_errors": 13,
+   "on_both": 36
+  },
+  {
+   "game": "MIL @ ATL",
+   "tip_utc": "2026-12-31 20:00:00",
+   "kalshi_markets": 146,
+   "polymarket_markets": 220,
+   "polymarket_parse_errors": 14,
+   "on_both": 39
+  },
+  {
+   "game": "ORL @ IND",
+   "tip_utc": "2026-12-31 20:00:00",
+   "kalshi_markets": 153,
+   "polymarket_markets": 211,
+   "polymarket_parse_errors": 18,
+   "on_both": 42
+  },
+  {
+   "game": "DEN @ MIN",
+   "tip_utc": "2026-12-31 21:00:00",
+   "kalshi_markets": 155,
+   "polymarket_markets": 220,
+   "polymarket_parse_errors": 0,
+   "on_both": 41
+  },
+  {
+   "game": "BKN @ SAC",
+   "tip_utc": "2026-12-31 23:00:00",
+   "kalshi_markets": 121,
+   "polymarket_markets": 165,
+   "polymarket_parse_errors": 0,
+   "on_both": 32
+  },
+  {
+   "game": "LAL @ NOP",
+   "tip_utc": "2027-01-01 01:00:00",
+   "kalshi_markets": 138,
+   "polymarket_markets": 185,
+   "polymarket_parse_errors": 14,
+   "on_both": 37
+  },
+  {
+   "game": "MIA @ OKC",
+   "tip_utc": "2027-01-01 01:00:00",
+   "kalshi_markets": 139,
+   "polymarket_markets": 192,
+   "polymarket_parse_errors": 0,
+   "on_both": 37
+  },
+  {
+   "game": "NYK @ PHX",
+   "tip_utc": "2027-01-01 02:00:00",
+   "kalshi_markets": 115,
+   "polymarket_markets": 155,
+   "polymarket_parse_errors": 17,
+   "on_both": 29
+  }
+ ],
+ "problems": [],
+ "warnings": [
+  "Polymarket US: 13 of 204 props for LAC @ CLE don't parse, e.g. status MARKET_STATUS_RESOLVED",
+  "Polymarket US: 14 of 220 props for MIL @ ATL don't parse, e.g. status MARKET_STATUS_RESOLVED",
+  "Polymarket US: 18 of 211 props for ORL @ IND don't parse, e.g. status MARKET_STATUS_RESOLVED",
+  "Polymarket US: 14 of 185 props for LAL @ NOP don't parse, e.g. status MARKET_STATUS_CLOSED",
+  "Polymarket US: 17 of 155 props for NYK @ PHX don't parse, e.g. status MARKET_STATUS_CLOSED"
+ ]
+}
