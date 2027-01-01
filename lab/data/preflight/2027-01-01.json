@@ -1,0 +1,59 @@
+{
+ "checked_utc": "2027-01-01 21:40:04",
+ "et_date": "2027-01-01",
+ "games": [
+  {
+   "game": "SAS @ WAS",
+   "tip_utc": "2027-01-01 22:00:00",
+   "kalshi_markets": 125,
+   "polymarket_markets": 189,
+   "polymarket_parse_errors": 27,
+   "on_both": 30
+  },
+  {
+   "game": "LAC @ TOR",
+   "tip_utc": "2027-01-02 00:30:00",
+   "kalshi_markets": 91,
+   "polymarket_markets": 133,
+   "polymarket_parse_errors": 13,
+   "on_both": 24
+  },
+  {
+   "game": "ORL @ DET",
+   "tip_utc": "2027-01-02 00:30:00",
+   "kalshi_markets": 153,
+   "polymarket_markets": 190,
+   "polymarket_parse_errors": 0,
+   "on_both": 42
+  },
+  {
+   "game": "PHI @ MIL",
+   "tip_utc": "2027-01-02 01:00:00",
+   "kalshi_markets": 110,
+   "polymarket_markets": 128,
+   "polymarket_parse_errors": 0,
+   "on_both": 25
+  },
+  {
+   "game": "DAL @ HOU",
+   "tip_utc": "2027-01-02 01:30:00",
+   "kalshi_markets": 123,
+   "polymarket_markets": 162,
+   "polymarket_parse_errors": 0,
+   "on_both": 32
+  },
+  {
+   "game": "BOS @ UTA",
+   "tip_utc": "2027-01-02 02:30:00",
+   "kalshi_markets": 153,
+   "polymarket_markets": 204,
+   "polymarket_parse_errors": 0,
+   "on_both": 41
+  }
+ ],
+ "problems": [],
+ "warnings": [
+  "Polymarket US: 27 of 189 props for SAS @ WAS don't parse, e.g. status MARKET_STATUS_CLOSED",
+  "Polymarket US: 13 of 133 props for LAC @ TOR don't parse, e.g. status MARKET_STATUS_CLOSED"
+ ]
+}
