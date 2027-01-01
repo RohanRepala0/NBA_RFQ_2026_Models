@@ -165,3 +165,39 @@ Courses read: `lab-house-rules`, `hindsight-labels`, `reddit-sports-research`. T
 - **R1's pace:** 0 tickets in 30 recorded games (27 read within 12 to 20 minutes of tip). Its exam needs 100 tickets by 2027-03-31. At tonight's pace it ends at the date with too few, and lab-house-rules rule 6 makes that verdict TOO FEW. It can't be loosened. VERIFIED for the count. The forecast is an inference.
 - **Reddit has been refused four nights in a row** (R0001 to R0004). The card's only allowed route is web search and fetch. Unless Rohan wants a different public source for availability and role news, which would be a new data source and needs his OK, this step will keep logging empty runs.
 - **The Polymarket US fee (0.11 in every recorded read, against 0.0695 in the playbook)** from the Dec 30 entry is still open. All 6,265 Polymarket US market rows in the Dec 30 reads carry `fee_rate` 0.11, while the live printout's "fee at 50c" line still shows 1.7c (0.0695). VERIFIED (those reads and tonight's printout).
+
+## 2027-01-01
+
+Courses read: `lab-house-rules`, `hindsight-labels`, `reddit-sports-research`. This entry describes the books before tip and sends no rule. It uses no outcome and no player label, so there was no hindsight-label check to run.
+
+**Data read:**
+
+- Live books, `python -m cold_start_usage.crossvenue`, one run, 2027-01-01 06:35:02 to 06:35:24 UTC. It saved `reports/crossvenue_2027-01-01_0635.csv` (git-ignored), which was used about 1 to 2 minutes after the read. The session cut off the top of the printout, so the market counts per venue weren't seen, and the run wasn't repeated. From the file: 22 players, many hours before tip, not at the rule's time. At 10 contracts, 0 of the file's 1,322 cross-venue pairs cost under $1 (the cheapest was $1.023, Fred VanVleet assists 2+, YES on Polymarket US and NO on Kalshi). 0 ladder pairs on either venue did. 9 of 936 checks had an all-in ask at or below the other venue's midpoint, and 0 were 2c or more below it (best 1.4c). VERIFIED (that file and the printout's tail).
+- The exam's recorded books, `lab/data/exam/books/` (152 reads; `python -m lab.audit` found 0 faults, with 1 read from before the exam window). There are 33 exam games from Dec 26 to 31. SHA-256 of the 152 files' SHA-256 digests in path order: `9159c5071d61aa4de10af225659fc20a73544a901b17ac6033e0a9fb25945313`. Computed at 2027-01-01 06:36 UTC with a scratch script that isn't committed. It uses R1's own `fill_price`, `_leg_cost` and `tickets`. VERIFIED.
+  - For each game it took the read nearest 15 minutes before tip, and 31 of the 33 fall within 12 to 20 minutes. Across those 33 reads it checked 25,889 pairs. 0 cost $0.99 or less (R1's limit), 0 cost $1.00 or less, and 1 cost $1.01 or less (the same GSW @ PHX pair from Dec 28). `tickets()` returned 0. The median per-game cheapest pair cost $1.018.
+  - Dec 31: 4 games recorded (BKN @ SAC, LAL @ NOP, MIA @ OKC, NYK @ PHX), read 14.6 to 14.9 minutes before tip. Their cheapest pairs cost $1.015 to $1.019.
+  - All 3,430 Polymarket US market rows in the Dec 31 reads carry `fee_rate` 0.11. VERIFIED.
+- **Recorder gap on Dec 31:** `lab/data/preflight/2026-12-31.json` (checked 21:20:00 UTC) lists 8 games. Four of them tipped before the desk's first commit of the day, at 21:20:04 UTC: LAC @ CLE, MIL @ ATL and ORL @ IND at 20:00 UTC, and DEN @ MIN at 21:00 UTC. None of the four has an exam read. `git log` shows no commit between 12:12 and 21:20 UTC, although `.github/workflows/desk.yml` schedules passes from 15:05 UTC. VERIFIED for the files and commits. Whether a run started and failed without committing wasn't checked (UNVERIFIED). Books can't be recorded after tip, so those four games are lost to R1's exam.
+- Paper record, `bets/SEASON.md`: 79 tickets, -25.5%, closing line value -0.5c, unchanged since Oct 31. `python -m desk.engine --status`: 0 tickets, no rules traded, bankroll $5,000.00, no kill file. VERIFIED.
+- Injury news: a web search at about 06:36 UTC found no official report dated 2027-01-01. It found only last season's PDFs dated 2026-01-01 (for example [the 4:45 PM report](https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-01-01_04_45PM.pdf)) and the undated [NBA.com 2026-27 injury page](https://www.nba.com/players/injury-report). No rule uses it. PARTIAL.
+- Papers: [Cheng, Yang and Zou, "Arbitrage Analysis in Polymarket NBA Markets", arXiv 2605.00864, submitted 2026-04-22](https://arxiv.org/abs/2605.00864), abstract read 2027-01-01 about 06:37 UTC. It covers game markets, not player props, from order book snapshots of 173 games. Single-market arbitrage was "exceedingly rare" (7 executable in-game episodes), and those mispricings lasted a median of 3.6 seconds. Combinatorial arbitrage had 290 episodes, mostly in the last minutes of live play, with a median return of 101 basis points, and 76.9% of them were held to about 14.8 shares by depth. The abstract doesn't say whether that is after fees. VERIFIED (abstract page). This is the source of the 3.6-second figure that the 2026-12-31 entry left UNVERIFIED (the UC thesis looks like the same work). That figure is now VERIFIED for game markets only.
+- Court AI: its tools weren't available to this agent. BLOCKED.
+- Reddit: web search with reddit.com as the allowed domain was refused a fifth night. Logged as unfinished run R0005 in `reports/leads.jsonl`, with 0 threads and 0 leads. Not retried. BLOCKED.
+
+**Rules tonight: none.** No candidate beats its costs and the luck bar without repeating a tried idea.
+
+### Dropped tonight
+
+- **Directional gap on tonight's live board:** 0 of 936 checks were 2c or more below the other venue's midpoint (best 1.4c). That's T025. A 2c edge would need about 5,600 trades.
+- **Cross-venue pairs on props at the rule's time, at any limit:** 0 of 25,889 recorded pairs cost $1.00 or less. The paper above says single-market gaps close in seconds, even on game markets, which are deeper than props. R1 already covers this idea, and it can't be loosened while its exam runs (CLAUDE.md hard rule 3, lab-house-rules rule 5).
+- **Reddit role-change leads:** Reddit couldn't be read (R0005).
+
+### Held for Rohan
+
+- **Combinatorial arbitrage late in live play** (from arXiv 2605.00864). It falls outside answer 1 (game markets, not player props) and answer 2 (in-game, not 15 minutes before tip). It would also need Polymarket order book history the project doesn't have. It's noted here only because it's the one place that paper found repeatable gaps.
+
+### For the Quant and the brief (not rules)
+
+- **The recorder missed Dec 31's four early games** (above). New Year's Day and weekend slates often start in the afternoon ET. If the first pass keeps starting after 21:00 UTC, R1's exam keeps losing games. It's an operations issue, not a rule change. Fixing it touches `desk/` or the workflow, so it's for the Quant or Rohan, not this agent.
+- **R1's pace:** 0 tickets in 33 recorded games. Its exam needs 100 tickets by 2027-03-31, so it is on course to end TOO FEW. VERIFIED for the count. The forecast is an inference.
+- **Still open:** the Polymarket US fee (0.11 in every recorded read, against 0.0695 in the playbook), and Reddit refused five nights in a row (R0001 to R0005). Both need Rohan. A different public source for availability news would be a new data source.
