@@ -201,3 +201,39 @@ Courses read: `lab-house-rules`, `hindsight-labels`, `reddit-sports-research`. T
 - **The recorder missed Dec 31's four early games** (above). New Year's Day and weekend slates often start in the afternoon ET. If the first pass keeps starting after 21:00 UTC, R1's exam keeps losing games. It's an operations issue, not a rule change. Fixing it touches `desk/` or the workflow, so it's for the Quant or Rohan, not this agent.
 - **R1's pace:** 0 tickets in 33 recorded games. Its exam needs 100 tickets by 2027-03-31, so it is on course to end TOO FEW. VERIFIED for the count. The forecast is an inference.
 - **Still open:** the Polymarket US fee (0.11 in every recorded read, against 0.0695 in the playbook), and Reddit refused five nights in a row (R0001 to R0005). Both need Rohan. A different public source for availability news would be a new data source.
+
+## 2027-01-02
+
+Courses read: `lab-house-rules`, `hindsight-labels`, `reddit-sports-research`. This entry describes the books before tip and sends no rule. It uses no outcome and no player label, so there was no hindsight-label check to run.
+
+**Data read:**
+
+- Live books, `python -m cold_start_usage.crossvenue`, one run, 2027-01-02 06:34:57 to 06:35:55 UTC. It saved `reports/crossvenue_2027-01-02_0634.csv` (git-ignored), which was used 1 to 2 minutes after the read. The session cut off the top of the printout again, so the per-venue market counts and the game list weren't seen, and the run wasn't repeated. From the file: 84 players, many hours before tip, not at the rule's time. At 10 contracts, 0 of 4,586 cross-venue pairs cost under $1 (the cheapest was $1.013, several assists 6+ pairs with YES on Kalshi and NO on Polymarket US). 0 ladder pairs on either venue did. 53 of 3,235 checks had an all-in ask at or below the other venue's midpoint, 2 were 2c or more below it (best 3.0c, Buddy Hield assists 6+, Kalshi YES at 7.5c), and 0 were 5c or more below it. VERIFIED (that file and the printout's tail).
+- The exam's recorded books, `lab/data/exam/books/` (180 reads; `python -m lab.audit`: 0 faults, with 1 read from before the exam window, and 0 settlements). There are 39 exam games from Dec 26 to Jan 1. SHA-256 of the 180 files' SHA-256 digests in path order: `4d0a66475e6193b7e8fa628b04e9123ba029c1e0968dba6b62ece28eece09e6d`. Computed at 2027-01-02 06:36 UTC with a scratch script that isn't committed. It uses R1's own `fill_price`, `_leg_cost` and `tickets`. VERIFIED.
+  - For each game it took the read nearest 15 minutes before tip, and 37 of the 39 fall within 12 to 20 minutes. Across those 39 reads it checked 30,572 pairs. 0 cost $0.99 or less (R1's limit), 0 cost $1.00 or less, and 1 cost $1.01 or less (the same GSW @ PHX pair from Dec 28). `tickets()` returned 0. The median per-game cheapest pair cost $1.018.
+  - Jan 1: 6 games recorded (SAS @ WAS, LAC @ TOR, ORL @ DET, PHI @ MIL, DAL @ HOU, BOS @ UTA), each read 14.7 to 14.9 minutes before tip. Their cheapest pairs cost $1.015 to $1.023. `lab/data/preflight/2027-01-01.json` (checked 21:40:04 UTC) lists the same 6 games, so none of the games it lists was missed. Whether the preflight's list was the whole slate wasn't checked (UNVERIFIED).
+  - All 5,412 Polymarket US market rows in the Jan 1 reads carry `fee_rate` 0.11. VERIFIED.
+- Paper record, `bets/SEASON.md`: 79 tickets, -25.5%, closing line value -0.5c, unchanged since Oct 31. `python -m desk.engine --status`: 0 tickets, no rules traded, bankroll $5,000.00, no kill file. VERIFIED.
+- Injury news: a web search at about 06:36 UTC found no report dated 2027-01-02, only the undated [NBA.com 2026-27 injury page](https://www.nba.com/players/injury-report) and undated ESPN tables. No rule uses it. PARTIAL.
+- Papers: a search at about 06:36 UTC found no study of player-prop pricing across Kalshi and Polymarket. It returned arXiv 2605.00864 and 2607.14430 again (both covered on earlier nights). Two new ones couldn't be read: a GWU working paper ([2026-001](https://www2.gwu.edu/~forcpgm/2026-001.pdf), the PDF rendered blank) and [Kalshi's own calibration paper](https://kalshi.com/research/kalshi-research-calibration.pdf) (HTTP 429). Not retried. BLOCKED.
+- Court AI: its tools weren't available to this agent. BLOCKED.
+- Reddit: web search with reddit.com as the allowed domain was refused a sixth night. Logged as unfinished run R0006 in `reports/leads.jsonl`, with 0 threads and 0 leads. Not retried. BLOCKED.
+
+**Rules tonight: none.** No candidate beats its costs and the luck bar without repeating a tried idea.
+
+### Dropped tonight
+
+- **Directional gap on tonight's live board:** 2 of 3,235 checks were 2c or more below the other venue's midpoint, 0 were 5c or more, and the best (3.0c) is a long shot near 7c. That's T025 and, in the tail, T013. On a contract near 50c a 3c edge would need about 2,500 trades, and a long shot's payoff swings more than that, so at about 2 a slate it never gets there.
+- **Cross-venue pairs at the rule's time, at any limit:** 0 of 30,572 recorded pairs cost $1.00 or less across 39 games. R1 already covers this, and it can't be loosened while its exam runs (CLAUDE.md hard rule 3, lab-house-rules rule 5).
+- **Reddit role-change leads:** Reddit couldn't be read (R0006).
+
+### Held for Rohan
+
+- Nothing new outside his answers.
+
+### For the Quant and the brief (not rules)
+
+- **R1's pace:** 0 tickets in 39 recorded games. Its exam needs 100 tickets by 2027-03-31, so it's on course to end TOO FEW. VERIFIED for the count. The forecast is an inference.
+- **Jan 1 was recorded in full,** unlike Dec 31: every preflight game has a read within 15 minutes of tip. VERIFIED.
+- **Preflight warnings:** Polymarket US had 27 of 189 props for SAS @ WAS and 13 of 133 for LAC @ TOR that didn't parse, for example with status `MARKET_STATUS_CLOSED` (`lab/data/preflight/2027-01-01.json`). Why they were closed wasn't checked (UNVERIFIED). If they're players ruled out, the pairs R1 can check shrink on those nights.
+- **Still open:** the Polymarket US fee (0.11 in every recorded read, against 0.0695 in the playbook), and Reddit refused six nights in a row (R0001 to R0006). Both need Rohan. A different public source for availability news would be a new data source.
